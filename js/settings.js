@@ -1,3 +1,4 @@
+import { bindText, bindAttribute, onLanguageChange } from './i18n/runtime.js';
 import { requestPassword, verifyEmailChange } from './settings-security.js';
 import { settings } from './services/index.js';
 import { bootstrap, start, pending, notify, setTheme, dateTime } from './shared/ui.js';
@@ -16,27 +17,28 @@ start(async () => {
   }
   controls.forEach(element => {
     const key = element.dataset.setting;
-    if(!preferences){element.disabled=true;if(key==='twoFactorEnabled')element.checked=Boolean(user.emailFactorEnabled);element.title='This setting is not available yet.';return;}
+    if (key === 'language') return; // The shared preference coordinator owns language changes.
+    if(!preferences){element.disabled=true;if(key==='twoFactorEnabled')element.checked=Boolean(user.emailFactorEnabled);bindAttribute(element,'title','settings.unavailable');return;}
     applyControl(element, preferences[key]);
     element.onchange = async () => {
       const previous = preferences[key], value = element.type === 'checkbox' ? element.checked : key === 'isProfilePublic' ? element.value === 'open' : element.value;
       element.disabled = true;
       const saved = await pending(null, element.closest('.settings-item'), async () => { const updated = key==='twoFactorEnabled' ? await settings.setEmailFactor({enabled:value,password:await requestPassword(element.closest('.settings-item'))}) : await settings.update({ [key]: value }); preferences = { ...preferences, [key]: updated[key] }; });
       element.disabled = false; applyControl(element, saved ? preferences[key] : previous);
-      if (saved) { notify('Կարգավորումը պահպանվել է');window.dispatchEvent(new Event('polylink-notifications-changed')); }
+      if (saved) { notify({messageKey:'settings.saved'});window.dispatchEvent(new Event('polylink-notifications-changed')); }
     };
   });
   const {browserNotificationsEnabled,enableBrowserNotifications}=await import('./shared/browser-notifications.js');
   const browserRow=document.createElement('div');browserRow.className='settings-item browser-notification-setting';
   const browserInfo=document.createElement('div');browserInfo.className='settings-item-info';
-  const browserTitle=document.createElement('h3');browserTitle.id='browser-notifications-title';browserTitle.textContent='Ծանուցումներ այս դիտարկիչում';
-  const browserDescription=document.createElement('p');browserDescription.id='browser-notifications-description';browserDescription.className='settings-item-description';browserDescription.textContent='Ստանալ ծանուցումներ, երբ կայքը բաց է այս դիտարկիչում։';
+  const browserTitle=document.createElement('h3');browserTitle.id='browser-notifications-title';bindText(browserTitle,'settings.browserNotifications');
+  const browserDescription=document.createElement('p');browserDescription.id='browser-notifications-description';browserDescription.className='settings-item-description';bindText(browserDescription,'settings.browserNotificationsDescription');
   browserInfo.append(browserTitle,browserDescription);
   const browserLabel=document.createElement('label');browserLabel.className='toggle-switch';
   const browserToggle=document.createElement('input');browserToggle.type='checkbox';browserToggle.id='browser-notifications-toggle';browserToggle.setAttribute('aria-labelledby',browserTitle.id);browserToggle.setAttribute('aria-describedby',browserDescription.id);browserToggle.checked=browserNotificationsEnabled(user.id);
   const browserSlider=document.createElement('span');browserSlider.className='toggle-slider';browserSlider.setAttribute('aria-hidden','true');browserLabel.append(browserToggle,browserSlider);browserRow.append(browserInfo,browserLabel);
   document.querySelector('[data-setting="emailEnabled"]').closest('section').append(browserRow);
-  const deliveryNotice=document.createElement('p');deliveryNotice.className='settings-delivery-note';deliveryNotice.textContent='Մեկնաբանությունների ծանուցումները հասանելի են հավելվածում։ Էլ․ փոստի առաքումը նաև պահանջում է միացված էլ․ փոստի կարգավորումը։ Նոր հայտարարությունների ծանուցումները հետաձգված են։';browserRow.after(deliveryNotice);
+  const deliveryNotice=document.createElement('p');deliveryNotice.className='settings-delivery-note';bindText(deliveryNotice,'settings.deliveryNotice');browserRow.after(deliveryNotice);
   browserToggle.onchange=async()=>{const wanted=browserToggle.checked;browserToggle.disabled=true;await pending(null,browserRow,()=>enableBrowserNotifications(user.id,wanted));browserToggle.checked=browserNotificationsEnabled(user.id);browserToggle.disabled=false;};
   const themeButtons = [...document.querySelectorAll('.theme-btn')];
   function updateThemes() {
@@ -47,7 +49,15 @@ start(async () => {
   themeButtons.forEach(button => { button.onclick = () => { setTheme(button.dataset.theme); updateThemes(); }; }); updateThemes();
   document.getElementById('current-email').textContent = user.email;
   const passwordDescription = document.querySelector('#password-setting .settings-item-description');
-  passwordDescription.textContent = user.passwordChangedAt ? `Վերջին փոփոխությունը՝ ${dateTime(user.passwordChangedAt)}` : 'Գաղտնաբառի փոփոխություն դեռ չի կատարվել';
+  let passwordWasChanged = false;
+  const updatePasswordDescription = () => {
+    if (passwordWasChanged) bindText(passwordDescription, 'settings.passwordUpdated');
+    else if (user.passwordChangedAt) bindText(passwordDescription, 'settings.passwordChangedAt', {date:dateTime(user.passwordChangedAt)});
+    else bindText(passwordDescription, 'settings.passwordNotChanged');
+  };
+  updatePasswordDescription();
+  const offLanguage = onLanguageChange(updatePasswordDescription);
+  window.addEventListener('pagehide', event => { if (!event.persisted) offLanguage(); });
   function editor(kind) {
     const row = document.getElementById(`${kind}-setting`), form = document.getElementById(`${kind}-edit-form`);
     const inputs = [...form.querySelectorAll('input')];
@@ -65,7 +75,7 @@ start(async () => {
       if(updated.status==='challenge')updated=await verifyEmailChange(settings,updated,emailEdit.form);
       document.getElementById('current-email').textContent = updated.email;
     });
-    if (saved) { emailEdit.close(); notify('Էլ․ փոստը թարմացվել է'); }
+    if (saved) { emailEdit.close(); notify({messageKey:'settings.emailUpdated'}); }
   };
   document.getElementById('save-password-btn').onclick = async event => {
     const saved = await pending(event.currentTarget, passwordEdit.form, async () => {
@@ -74,17 +84,17 @@ start(async () => {
       let result=await settings.changePassword({ oldPassword: document.getElementById('old-password').value, newPassword });
       passwordEdit.form.querySelectorAll('input').forEach(input=>{input.value='';});
       if(result?.status==='challenge')result=await inlineCode(auth,result,'LOGIN',passwordEdit.form);
-      if(result?.storageUnavailable)notify('The password changed. Secure browser storage is unavailable; navigation will require your password.');
-      passwordDescription.textContent = 'Գաղտնաբառը թարմացվել է';
+      if(result?.storageUnavailable)notify({messageKey:'settings.passwordStorageUnavailable'});
+      passwordWasChanged = true; updatePasswordDescription();
     });
-    if (saved) { passwordEdit.close(); notify('Գաղտնաբառը թարմացվել է'); }
+    if (saved) { passwordEdit.close(); notify({messageKey:'settings.passwordUpdated'}); }
   };
   document.getElementById('download-data-btn').onclick = event => pending(event.currentTarget, event.currentTarget.closest('.settings-item'), async () => {
     const data = await settings.export({password:await requestPassword(event.currentTarget.closest('.settings-item'))});
     const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = data instanceof Blob ? 'polylink-data.zip' : 'polylink-data.json'; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    notify('Տվյալների պատճենը պատրաստ է');
+    notify({messageKey:'settings.exportReady'});
   });
   const backdrop = document.getElementById('custom-confirm-backdrop'), confirmation = document.getElementById('confirm-delete-btn'), cancellation = document.getElementById('confirm-cancel-btn');
   let lifecycle;
@@ -93,11 +103,11 @@ start(async () => {
   function closeConfirmation() { if (submitting) return; backdrop.classList.add('hidden'); previousFocus?.focus(); }
   function openConfirmation(kind, button) {
     lifecycle = kind; previousFocus = button;
-    document.getElementById('confirm-title').textContent = kind === 'deleteAccount' ? 'Ջնջել հաշիվը' : 'Ապաակտիվացնել հաշիվը';
-    document.getElementById('confirm-text').textContent = kind === 'deleteAccount' ? 'Հաստատեք հաշվի և անձնական տվյալների ջնջումը։ Քննարկումները կպահպանվեն անանուն հեղինակով, իսկ այլ անձանց ստացած պատճեններն ու պահուստային պատճենները անմիջապես չեն ջնջվում։' : 'Հաշվի հասանելիությունը կասեցվելու է։ Վերաակտիվացման համար դիմեք ադմինիստրատորին։';
+    bindText(document.getElementById('confirm-title'), kind === 'deleteAccount' ? 'settings.deleteAccount' : 'settings.deactivateAccount');
+    bindText(document.getElementById('confirm-text'), kind === 'deleteAccount' ? 'settings.deleteConfirmation' : 'settings.deactivateConfirmation');
     document.getElementById('confirm-password-delete').value = ''; document.getElementById('confirm-error').textContent = ''; backdrop.querySelector('[data-status]')?.remove();
-    confirmation.textContent = kind === 'deleteAccount' ? 'ՋՆՋԵԼ' : 'Ապաակտիվացնել';
-    backdrop.classList.remove('hidden'); backdrop.style.zIndex = '2000'; backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true'); backdrop.setAttribute('aria-label', 'Հաստատել հաշվի գործողությունը');
+    bindText(confirmation, kind === 'deleteAccount' ? 'settings.delete' : 'settings.deactivate');
+    backdrop.classList.remove('hidden'); backdrop.style.zIndex = '2000'; backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true'); bindAttribute(backdrop, 'aria-label', 'settings.confirmAccountAction');
     document.getElementById('confirm-password-delete').focus();
   }
   document.querySelector('.btn-danger-outline').onclick = event => openConfirmation('deactivate', event.currentTarget);

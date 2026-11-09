@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Կարգավորումներ - PolyLink</title>
+<title data-i18n="settings.pageTitle">Կարգավորումներ - PolyLink</title>
 <link href="./css/settings.css" rel="stylesheet"/>
 <link href="./css/style.css" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet"/>
@@ -14,24 +14,24 @@
 <header class="header">
 <div class="header-container">
 <div class="logo-container">
-<img alt="Logo" class="logo-img" src="./image/logo.png"/>
+<img alt="Logo" data-i18n-alt="settings.logo" class="logo-img" src="./image/logo.png"/>
 <h3 class="logo-text">PolyLink</h3>
 </div>
 <nav>
 <ul class="menu">
-<li><a href="profile.html">Անձնական էջ</a></li>
-<li><a href="events.html">Իրադարձություններ</a></li>
-<li><a href="forum.html">Ֆոռում</a></li>
-<li><a href="message.html">Նամակագրություն</a></li>
-<li><a href="search.html">Որոնում</a></li>
+<li><a href="profile.html"><span data-i18n="settings.navProfile">Անձնական էջ</span></a></li>
+<li><a href="events.html"><span data-i18n="settings.navEvents">Իրադարձություններ</span></a></li>
+<li><a href="forum.html"><span data-i18n="settings.navForum">Ֆոռում</span></a></li>
+<li><a href="message.html"><span data-i18n="settings.navMessages">Նամակագրություն</span></a></li>
+<li><a href="search.html"><span data-i18n="settings.navSearch">Որոնում</span></a></li>
 </ul>
 <!-- Dropdown menu -->
 <div class="dropdown-container">
 <button class="dropdown-btn">☰</button>
 <ul class="dropdown-menu">
-<li><a href="help.html">Help</a></li>
-<li><a class="active" href="settings.html">Կարգավորումներ</a></li>
-<li><a href="login.html">Դուրս գալ</a></li>
+<li><a href="help.html"><span data-i18n="settings.navHelp">Help</span></a></li>
+<li><a class="active" href="settings.html"><span data-i18n="settings.heading">Կարգավորումներ</span></a></li>
+<li><a href="login.html"><span data-i18n="settings.logout">Դուրս գալ</span></a></li>
 </ul>
 </div>
 </nav>
@@ -39,8 +39,8 @@
 </header>
 <div class="settings-container">
 <div class="settings-header">
-<h1>Կարգավորումներ</h1>
-<p class="settings-subtitle">Կառավարեք ձեր հաշվի կարգավորումները և Տվյալները</p>
+<h1><span data-i18n="settings.heading">Կարգավորումներ</span></h1>
+<p class="settings-subtitle"><span data-i18n="settings.subtitle">Կառավարեք ձեր հաշվի կարգավորումները և Տվյալները</span></p>
 </div>
 <div class="settings-content">
 <!-- Account Settings Section -->
@@ -48,64 +48,64 @@
 <div class="section-header">
 <div class="section-title-group">
 <i class="fas fa-user-circle section-icon"></i>
-<h2>Հաշվի կարգավորումներ</h2>
+<h2><span data-i18n="settings.account">Հաշվի կարգավորումներ</span></h2>
 </div>
 </div>
 <div class="settings-item" id="email-setting">
 <div class="settings-item-info">
-<h3>Էլ. փոստ</h3>
+<h3><span data-i18n="settings.email">Էլ. փոստ</span></h3>
 <p class="settings-item-description" id="current-email"></p>
 </div>
-<button class="btn-secondary" id="edit-email-btn">Փոփոխել</button>
+<button class="btn-secondary" id="edit-email-btn"><span data-i18n="settings.edit">Փոփոխել</span></button>
 </div>
 <!-- Email Edit Form (Hidden by default) -->
 <div class="edit-form" id="email-edit-form" style="display: none;">
 <div class="form-group">
-<label for="new-email">Նոր էլ. փոստ</label>
-<input class="form-input" id="new-email" placeholder="Մուտքագրեք նոր էլ. փոստ" type="email"/>
+<label for="new-email"><span data-i18n="settings.newEmail">Նոր էլ. փոստ</span></label>
+<input class="form-input" id="new-email" placeholder="Մուտքագրեք նոր էլ. փոստ" data-i18n-placeholder="settings.newEmailPlaceholder" type="email"/>
 </div>
 <div class="form-group">
-<label for="email-old-password">գաղտնաբառ</label>
-<input class="form-input" id="email-old-password" placeholder="Մուտքագրեք հին գաղտնաբառը" type="password"/>
+<label for="email-old-password"><span data-i18n="settings.passwordLower">գաղտնաբառ</span></label>
+<input class="form-input" id="email-old-password" placeholder="Մուտքագրեք հին գաղտնաբառը" data-i18n-placeholder="settings.oldPasswordPlaceholder" type="password"/>
 </div>
 <div class="form-actions">
-<button class="btn-primary" id="save-email-btn">Պահպանել</button>
-<button class="btn-cancel" id="cancel-email-btn">Չեղարկել</button>
+<button class="btn-primary" id="save-email-btn"><span data-i18n="settings.save">Պահպանել</span></button>
+<button class="btn-cancel" id="cancel-email-btn"><span data-i18n="settings.cancel">Չեղարկել</span></button>
 </div>
 </div>
 <div class="settings-item" id="password-setting">
 <div class="settings-item-info">
-<h3>Գաղտնաբառ</h3>
+<h3><span data-i18n="settings.password">Գաղտնաբառ</span></h3>
 <p class="settings-item-description"></p>
 </div>
-<button class="btn-secondary" id="edit-password-btn">Փոփոխել</button>
+<button class="btn-secondary" id="edit-password-btn"><span data-i18n="settings.edit">Փոփոխել</span></button>
 </div>
 <!-- Password Edit Form (Hidden by default) -->
 <div class="edit-form" id="password-edit-form" style="display: none;">
 <div class="form-group">
-<label for="old-password">Հին գաղտնաբառ</label>
-<input class="form-input" id="old-password" placeholder="Մուտքագրեք հին գաղտնաբառը" type="password"/>
+<label for="old-password"><span data-i18n="settings.oldPassword">Հին գաղտնաբառ</span></label>
+<input class="form-input" id="old-password" placeholder="Մուտքագրեք հին գաղտնաբառը" data-i18n-placeholder="settings.oldPasswordPlaceholder" type="password"/>
 </div>
 <div class="form-group">
-<label for="new-password">Նոր գաղտնաբառ</label>
-<input class="form-input" id="new-password" placeholder="Մուտքագրեք նոր գաղտնաբառը" type="password"/>
+<label for="new-password"><span data-i18n="settings.newPassword">Նոր գաղտնաբառ</span></label>
+<input class="form-input" id="new-password" placeholder="Մուտքագրեք նոր գաղտնաբառը" data-i18n-placeholder="settings.newPasswordPlaceholder" type="password"/>
 </div>
 <div class="form-group">
-<label for="confirm-password">Հաստատել գաղտնաբառը</label>
-<input class="form-input" id="confirm-password" placeholder="Կրկնեք նոր գաղտնաբառը" type="password"/>
+<label for="confirm-password"><span data-i18n="settings.confirmPassword">Հաստատել գաղտնաբառը</span></label>
+<input class="form-input" id="confirm-password" placeholder="Կրկնեք նոր գաղտնաբառը" data-i18n-placeholder="settings.confirmPasswordPlaceholder" type="password"/>
 </div>
 <div class="form-actions">
-<button class="btn-primary" id="save-password-btn">Պահպանել</button>
-<button class="btn-cancel" id="cancel-password-btn">Չեղարկել</button>
+<button class="btn-primary" id="save-password-btn"><span data-i18n="settings.save">Պահպանել</span></button>
+<button class="btn-cancel" id="cancel-password-btn"><span data-i18n="settings.cancel">Չեղարկել</span></button>
 </div>
 </div>
 <div class="settings-item" id="2fa-setting">
 <div class="settings-item-info">
-<h3>Երկփուլանի վավերացում</h3>
-<p class="settings-item-description">Ավելացրեք անվտանգության լրացուցիչ շերտ</p>
+<h3><span data-i18n="settings.emailFactor">Երկփուլանի վավերացում</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.emailFactorDescription">Ավելացրեք անվտանգության լրացուցիչ շերտ</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Երկփուլանի վավերացում" data-setting="twoFactorEnabled" id="2fa-toggle" type="checkbox"/>
+<input aria-label="Երկփուլանի վավերացում" data-i18n-aria-label="settings.emailFactor" data-setting="twoFactorEnabled" id="2fa-toggle" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
@@ -115,28 +115,28 @@
 <div class="section-header">
 <div class="section-title-group">
 <i class="fas fa-lock section-icon"></i>
-<h2>Գաղտնիություն</h2>
+<h2><span data-i18n="settings.privacy">Գաղտնիություն</span></h2>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Պրոֆիլի տեսանելիություն</h3>
-<p class="settings-item-description">Ընտրեք՝ պրոֆիլը տեսանելի լինի թե ոչ</p>
+<h3><span data-i18n="settings.visibility">Պրոֆիլի տեսանելիություն</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.visibilityDescription">Ընտրեք՝ պրոֆիլը տեսանելի լինի թե ոչ</span></p>
 </div>
 <div class="toggle-group">
-<select aria-label="Պրոֆիլի տեսանելիություն" class="settings-select" data-setting="isProfilePublic">
-<option value="open">բաց</option>
-<option value="closed">փակ</option>
+<select aria-label="Պրոֆիլի տեսանելիություն" data-i18n-aria-label="settings.visibility" class="settings-select" data-setting="isProfilePublic">
+<option value="open" data-i18n="settings.open">բաց</option>
+<option value="closed" data-i18n="settings.closed">փակ</option>
 </select>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Ցուցադրել էլ. փոստը</h3>
-<p class="settings-item-description">Թույլ տալ ուրիշներին տեսնել ձեր էլ. փոստը</p>
+<h3><span data-i18n="settings.showEmail">Ցուցադրել էլ. փոստը</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.showEmailDescription">Թույլ տալ ուրիշներին տեսնել ձեր էլ. փոստը</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Ցուցադրել էլ. փոստը" checked="" data-setting="showEmail" type="checkbox"/>
+<input aria-label="Ցուցադրել էլ. փոստը" data-i18n-aria-label="settings.showEmail" checked="" data-setting="showEmail" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
@@ -146,47 +146,47 @@
 <div class="section-header">
 <div class="section-title-group">
 <i class="fas fa-bell section-icon"></i>
-<h2>Ծանուցումներ</h2>
+<h2><span data-i18n="settings.notifications">Ծանուցումներ</span></h2>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Էլ. փոստի ծանուցումներ</h3>
-<p class="settings-item-description">Ստանալ ծանուցումներ էլ. փոստով</p>
+<h3><span data-i18n="settings.emailNotifications">Էլ. փոստի ծանուցումներ</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.emailNotificationsDescription">Ստանալ ծանուցումներ էլ. փոստով</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Էլ. փոստի ծանուցումներ" checked="" data-setting="emailEnabled" type="checkbox"/>
+<input aria-label="Էլ. փոստի ծանուցումներ" data-i18n-aria-label="settings.emailNotifications" checked="" data-setting="emailEnabled" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Նոր հայտարարություններ</h3>
-<p class="settings-item-description">Նախապատվությունը պահպանվում է․ նոր հայտարարությունների ծանուցումները դեռ չեն ուղարկվում։</p>
+<h3><span data-i18n="settings.newAnnouncements">Նոր հայտարարություններ</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.newAnnouncementsDescription">Նախապատվությունը պահպանվում է․ նոր հայտարարությունների ծանուցումները դեռ չեն ուղարկվում։</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Նոր հայտարարություններ" checked="" data-setting="newListingNotifications" type="checkbox"/>
+<input aria-label="Նոր հայտարարություններ" data-i18n-aria-label="settings.newAnnouncements" checked="" data-setting="newListingNotifications" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
-<div class="settings-item"><div class="settings-item-info"><h3>Հայտարարության մեկնաբանություններ</h3><p class="settings-item-description">Ծանուցումներ, երբ ուրիշը մեկնաբանում է ձեր հայտարարությունը։</p></div><label class="toggle-switch"><input aria-label="Հայտարարության մեկնաբանություններ" checked data-setting="postCommentNotifications" type="checkbox"><span class="toggle-slider"></span></label></div>
+<div class="settings-item"><div class="settings-item-info"><h3><span data-i18n="settings.postComments">Հայտարարության մեկնաբանություններ</span></h3><p class="settings-item-description"><span data-i18n="settings.postCommentsDescription">Ծանուցումներ, երբ ուրիշը մեկնաբանում է ձեր հայտարարությունը։</span></p></div><label class="toggle-switch"><input aria-label="Հայտարարության մեկնաբանություններ" data-i18n-aria-label="settings.postComments" checked data-setting="postCommentNotifications" type="checkbox"><span class="toggle-slider"></span></label></div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Ֆորումի թարմացումներ</h3>
-<p class="settings-item-description">Ծանուցումներ ձեր թեմաների պատասխանների մասին</p>
+<h3><span data-i18n="settings.forumUpdates">Ֆորումի թարմացումներ</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.forumUpdatesDescription">Ծանուցումներ ձեր թեմաների պատասխանների մասին</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Ֆորումի թարմացումներ" checked="" data-setting="forumReplyNotifications" type="checkbox"/>
+<input aria-label="Ֆորումի թարմացումներ" data-i18n-aria-label="settings.forumUpdates" checked="" data-setting="forumReplyNotifications" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Նամակագրության ծանուցումներ</h3>
-<p class="settings-item-description">Ծանուցումներ նոր հաղորդագրությունների մասին</p>
+<h3><span data-i18n="settings.messageNotifications">Նամակագրության ծանուցումներ</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.messageNotificationsDescription">Ծանուցումներ նոր հաղորդագրությունների մասին</span></p>
 </div>
 <label class="toggle-switch">
-<input aria-label="Նամակագրության ծանուցումներ" checked="" data-setting="directMessageNotifications" type="checkbox"/>
+<input aria-label="Նամակագրության ծանուցումներ" data-i18n-aria-label="settings.messageNotifications" checked="" data-setting="directMessageNotifications" type="checkbox"/>
 <span class="toggle-slider"></span>
 </label>
 </div>
@@ -196,39 +196,38 @@
 <div class="section-header">
 <div class="section-title-group">
 <i class="fas fa-palette section-icon"></i>
-<h2>Տեսք</h2>
+<h2><span data-i18n="settings.appearance">Տեսք</span></h2>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Թեմա</h3>
-<p class="settings-item-description">Ընտրեք ձեր նախընտրած թեման</p>
+<h3><span data-i18n="settings.theme">Թեմա</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.themeDescription">Ընտրեք ձեր նախընտրած թեման</span></p>
 </div>
 <div class="theme-selector">
 <button class="theme-btn active" data-theme="light">
 <i class="fas fa-sun"></i>
-<span>Լուսավոր</span>
+<span><span data-i18n="settings.light">Լուսավոր</span></span>
 </button>
 <button class="theme-btn" data-theme="dark">
 <i class="fas fa-moon"></i>
-<span>Մուգ</span>
+<span><span data-i18n="settings.dark">Մուգ</span></span>
 </button>
 <button class="theme-btn" data-theme="auto">
 <i class="fas fa-adjust"></i>
-<span>Ավտո</span>
+<span><span data-i18n="settings.automatic">Ավտո</span></span>
 </button>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Լեզու</h3>
-<p class="settings-item-description">Ընտրությունը պահպանվում է․ միջերեսն առայժմ հայերեն է</p>
+<h3><span data-i18n="settings.language">Լեզու</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.languageDescription">Ընտրեք կայքի միջերեսի լեզուն։</span></p>
 </div>
 <div class="toggle-group">
-<select aria-label="Լեզու" class="settings-select" data-setting="language">
+<select aria-label="Լեզու" data-i18n-aria-label="settings.language" class="settings-select" data-setting="language">
 <option selected="" value="hy">Հայերեն</option>
 <option value="en">English</option>
-<option value="ru">Русский</option>
 </select>
 </div>
 </div>
@@ -238,16 +237,16 @@
 <div class="section-header">
 <div class="section-title-group">
 <i class="fas fa-database section-icon"></i>
-<h2>Տվյալներ և պահեստ</h2>
+<h2><span data-i18n="settings.data">Տվյալներ և պահեստ</span></h2>
 </div>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Ներբեռնել տվյալները</h3>
-<p class="settings-item-description">Ներբեռնել ձեր տվյալների պատճենը</p>
+<h3><span data-i18n="settings.downloadData">Ներբեռնել տվյալները</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.downloadDataDescription">Ներբեռնել ձեր տվյալների պատճենը</span></p>
 </div>
 <button class="btn-secondary" id="download-data-btn">
-<i class="fas fa-download"></i> Ներբեռնել
+<i class="fas fa-download"></i> <span data-i18n="settings.download">Ներբեռնել</span>
                     </button>
 </div>
 </section>
@@ -255,17 +254,17 @@
 <section class="settings-section card danger-zone">
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Ապաակտիվացնել հաշիվը</h3>
-<p class="settings-item-description">Ժամանակավորապես ապաակտիվացնել ձեր հաշիվը</p>
+<h3><span data-i18n="settings.deactivateAccount">Ապաակտիվացնել հաշիվը</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.deactivateDescription">Ժամանակավորապես ապաակտիվացնել ձեր հաշիվը</span></p>
 </div>
-<button class="btn-danger-outline">Ապաակտիվացնել</button>
+<button class="btn-danger-outline"><span data-i18n="settings.deactivate">Ապաակտիվացնել</span></button>
 </div>
 <div class="settings-item">
 <div class="settings-item-info">
-<h3>Ջնջել հաշիվը</h3>
-<p class="settings-item-description">Ջնջել հաշիվն ու անձնական տվյալները․ քննարկումները պահվում են անանուն հեղինակով</p>
+<h3><span data-i18n="settings.deleteAccount">Ջնջել հաշիվը</span></h3>
+<p class="settings-item-description"><span data-i18n="settings.deleteDescription">Ջնջել հաշիվն ու անձնական տվյալները․ քննարկումները պահվում են անանուն հեղինակով</span></p>
 </div>
-<button class="btn-danger">Ջնջել հաշիվը</button>
+<button class="btn-danger"><span data-i18n="settings.deleteAccount">Ջնջել հաշիվը</span></button>
 </div>
 </section>
 </div>
@@ -279,9 +278,9 @@
 </p>
 <div style="text-align:left; ">
 <label for="confirm-password-delete" style="font-size:14px; margin-bottom: 8px;">
-                    Մուտքագրեք ձեր գաղտնաբառը` հաստատելու համար:
+                    <span data-i18n="settings.confirmPasswordPrompt">Մուտքագրեք ձեր գաղտնաբառը` հաստատելու համար:</span>
                 </label>
-<input class="form-input" id="confirm-password-delete" placeholder="Գաղտնաբառ" style="
+<input class="form-input" id="confirm-password-delete" placeholder="Գաղտնաբառ" data-i18n-placeholder="settings.password" style="
           width:100%;
           padding:10px;
           margin-top: 8px;
@@ -292,8 +291,8 @@
 </div>
 <p id="confirm-error" style="color:#d33; font-size:13px; height:16px; margin-top:4px;"></p>
 <div class="buttons">
-<button id="confirm-cancel-btn" style="padding: 10px 32px; border:none;background:#e0e0e0;">Չեղարկել</button>
-<button id="confirm-delete-btn" style="padding: 10px 32px;">ՋՆՋԵԼ</button>
+<button id="confirm-cancel-btn" style="padding: 10px 32px; border:none;background:#e0e0e0;"><span data-i18n="settings.cancel">Չեղարկել</span></button>
+<button id="confirm-delete-btn" style="padding: 10px 32px;"><span data-i18n="settings.delete">ՋՆՋԵԼ</span></button>
 </div>
 </div>
 </div>
