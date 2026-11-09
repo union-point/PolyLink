@@ -5,16 +5,18 @@ import { selectedUserId } from '../services/navigation.js';
 import { educationEntry, certificateEntry } from '../profile/profile-render.js';
 import { bootstrap, start, stateMessage, pending, confirmAction } from '../shared/ui.js';
 import { safeUrl } from '../shared/content.js';
+import { bindText, bindAttribute } from '../i18n/runtime.js';
+import { errorDescriptor } from '../shared/auth-messages.js';
 
 start(async () => {
   const currentUser = await bootstrap(); if (!currentUser) return;
   const main = document.querySelector('.main-content');
   const id = selectedUserId();
-  if (!id) { stateMessage(main, 'Ընտրեք օգտատիրոջը որոնման էջից։'); return; }
+  if (!id) { stateMessage(main, { messageKey: 'publicProfile.chooseMember' }); return; }
   let user;
   try { user = await profiles.get(id); }
-  catch (error) { stateMessage(main, error.message, { retry: () => location.reload() }); return; }
-  document.title = `${user.name} | PolyLink`;
+  catch (error) { stateMessage(main, error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN' ? { messageKey: 'publicProfile.unavailable' } : errorDescriptor(error), { retry: () => location.reload() }); return; }
+  bindText(document.querySelector('title'), 'publicProfile.memberTitle', { name: user.name });
   main.querySelector('.fullname').textContent = user.name;
   main.querySelector('.job-title').textContent = user.jobTitle;
   main.querySelector('.desc p').textContent = user.description;
@@ -36,6 +38,7 @@ start(async () => {
   const postFeed=createPostFeed(list,{filters:()=>({userId:id})});
   const contact = main.querySelector('.primary-btn');
   contact.disabled = user.id === currentUser.id;
+  if (contact.disabled) bindAttribute(contact, 'title', 'publicProfile.ownProfile');
   contact.onclick = () => pending(contact, main.querySelector('.intro-card'), async () => { const room = await openDirectWithUnblock(chat, user.id, confirmAction); if (room) location.href = `message.html?room=${encodeURIComponent(room.id)}`; });
   await postFeed.load();
 });
