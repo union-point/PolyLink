@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Պոլիտեխնիկի շրջանավարտների հարթակ</title>
+<title data-i18n="search.pageTitle">Պոլիտեխնիկի շրջանավարտների հարթակ</title>
 <link href="./css/search.css" rel="stylesheet"/>
 <link href="./css/style.css" rel="stylesheet"/>
 <link href="./css/select.css" rel="stylesheet"/>
@@ -14,24 +14,24 @@
 <header class="header">
 <div class="header-container">
 <div class="logo-container">
-<img alt="Logo" class="logo-img" src="./image/logo.png"/>
+<img alt="Logo" data-i18n-alt="search.logo" class="logo-img" src="./image/logo.png"/>
 <h3 class="logo-text">PolyLink</h3>
 </div>
 <nav>
 <ul class="menu">
-<li><a href="profile.html">Անձնական էջ</a></li>
-<li><a href="events.html">Իրադարձություններ</a></li>
-<li><a href="forum.html">Ֆոռում</a></li>
-<li><a href="message.html">Նամակագրություն</a></li>
-<li><a class="active" href="search.html">Որոնում</a></li>
+<li><a href="profile.html"><span data-i18n="search.navProfile">Անձնական էջ</span></a></li>
+<li><a href="events.html"><span data-i18n="search.navEvents">Իրադարձություններ</span></a></li>
+<li><a href="forum.html"><span data-i18n="search.navForum">Ֆոռում</span></a></li>
+<li><a href="message.html"><span data-i18n="search.navMessages">Նամակագրություն</span></a></li>
+<li><a class="active" href="search.html"><span data-i18n="search.navSearch">Որոնում</span></a></li>
 </ul>
 <!-- Dropdown menu -->
 <div class="dropdown-container">
 <button class="dropdown-btn">☰</button>
 <ul class="dropdown-menu">
-<li><a href="help.html">Help</a></li>
-<li><a href="settings.html">Կարգավորումներ</a></li>
-<li><a href="login.html">Դուրս գալ</a></li>
+<li><a href="help.html"><span data-i18n="search.navHelp">Help</span></a></li>
+<li><a href="settings.html"><span data-i18n="search.navSettings">Կարգավորումներ</span></a></li>
+<li><a href="login.html"><span data-i18n="search.logout">Դուրս գալ</span></a></li>
 </ul>
 </div>
 </nav>
@@ -40,36 +40,36 @@
 <div class="container">
 <div class="search-container">
 <div class="search-bar">
-<input placeholder="Որոնել..." type="text"/>
-<button>Որոնել</button>
+<input placeholder="Որոնել..." data-i18n-placeholder="search.queryPlaceholder" type="text"/>
+<button><span data-i18n="search.search">Որոնել</span></button>
 </div>
 <div class="filters">
 <div class="filter-option">
-<label for="faculty">Մասնագիտություն՝</label>
+<label for="faculty"><span data-i18n="search.specialization">Մասնագիտություն՝</span></label>
 <select id="faculty">
-<option value="">Բոլորը</option>
+<option value="" data-i18n="search.all">Բոլորը</option>
 </select>
 </div>
 <div class="filter-option">
-<label for="year">Ավարտելու տարեթիվ՝</label>
+<label for="year"><span data-i18n="search.year">Ավարտելու տարեթիվ՝</span></label>
 <select id="year">
-<option value="">Բոլորը</option>
+<option value="" data-i18n="search.all">Բոլորը</option>
 </select>
 </div>
 <div class="filter-option">
-<label for="institute">Ինստիտուտ՝</label>
+<label for="institute"><span data-i18n="search.institute">Ինստիտուտ՝</span></label>
 <select id="institute">
-<option value="">Բոլորը</option>
+<option value="" data-i18n="search.all">Բոլորը</option>
 </select>
 </div>
 </div>
 </div>
 <main>
-<h2>Շրջանավարտներ և դասախոսներ</h2>
+<h2><span data-i18n="search.heading">Շրջանավարտներ և դասախոսներ</span></h2>
 <div id="filter-status" aria-live="polite"></div>
 <div class="graduates" aria-busy="false"></div>
 <div id="search-status" aria-live="polite"></div>
-<button id="search-more" type="button" hidden>Ցույց տալ ավելին</button>
+<button id="search-more" type="button" hidden><span data-i18n="search.loadMore">Ցույց տալ ավելին</span></button>
 </main>
 </div>
 <script src="./js/search.js" type="module"></script>
