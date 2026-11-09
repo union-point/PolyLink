@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Կարիերայի Ֆորում | Պոլիտեխնիկի Շրջանավարտներ</title>
+<title data-i18n="forum.pageTitle">Կարիերայի Ֆորում | Պոլիտեխնիկի Շրջանավարտներ</title>
 <link href="./css/forum.css" rel="stylesheet"/>
 <link href="./css/style.css" rel="stylesheet"/>
 <link href="./css/forum-controls.css" rel="stylesheet"/>
@@ -14,24 +14,24 @@
 <header class="header">
 <div class="header-container">
 <div class="logo-container">
-<img alt="Logo" class="logo-img" src="./image/logo.png"/>
+<img alt="PolyLink" class="logo-img" src="./image/logo.png"/>
 <h3 class="logo-text">PolyLink</h3>
 </div>
 <nav>
 <ul class="menu">
-<li><a href="profile.html">Անձնական էջ</a></li>
-<li><a href="events.html">Իրադարձություններ</a></li>
-<li><a class="active" href="forum.html">Ֆոռում</a></li>
-<li><a href="message.html">Նամակագրություն</a></li>
-<li><a href="search.html">Որոնում</a></li>
+<li><a href="profile.html" data-i18n="forum.profile">Անձնական էջ</a></li>
+<li><a href="events.html" data-i18n="forum.events">Իրադարձություններ</a></li>
+<li><a class="active" href="forum.html" data-i18n="forum.forum">Ֆոռում</a></li>
+<li><a href="message.html" data-i18n="forum.messages">Նամակագրություն</a></li>
+<li><a href="search.html" data-i18n="forum.search">Որոնում</a></li>
 </ul>
 <!-- Dropdown menu -->
 <div class="dropdown-container">
 <button class="dropdown-btn">☰</button>
 <ul class="dropdown-menu">
-<li><a href="help.html">Help</a></li>
-<li><a href="settings.html">Կարգավորումներ</a></li>
-<li><a href="login.html">Դուրս գալ</a></li>
+<li><a href="help.html" data-i18n="forum.help">Help</a></li>
+<li><a href="settings.html" data-i18n="forum.settings">Կարգավորումներ</a></li>
+<li><a href="login.html" data-i18n="forum.logout">Դուրս գալ</a></li>
 </ul>
 </div>
 </nav>
@@ -39,21 +39,21 @@
 </header>
 <main class="container">
 <section class="forum-intro">
-<h2>Աշխատանքի և Կարիերայի Ֆորում</h2>
-<p>Այստեղ քննարկվում են միայն աշխատանքի, կարիերայի, համագործակցության և մասնագիտական զարգացման հետ կապված
+<h2 data-i18n="forum.heading">Աշխատանքի և Կարիերայի Ֆորում</h2>
+<p data-i18n="forum.intro">Այստեղ քննարկվում են միայն աշխատանքի, կարիերայի, համագործակցության և մասնագիտական զարգացման հետ կապված
                 թեմաները:
                 Ֆիլտրեք հաղորդագրությունները ըստ ձեր մասնագիտության և միացեք ձեր ոլորտի մասնագետներին:</p>
 </section>
 <!-- Ֆիլտրման բլոկ -->
 <div class="filter-section">
-<label for="category-filter">Մասնագիտություն</label>
+<label for="category-filter" data-i18n="forum.specialization">Մասնագիտություն</label>
 <select id="category-filter">
-<option value="all">Բոլոր մասնագիտությունները</option>
+<option value="all" data-i18n="forum.allSpecializations">Բոլոր մասնագիտությունները</option>
 </select>
 </div>
 <!-- Թեմաներ (բոլորը աշխատանքի հետ կապված) -->
 <section class="topics" id="topics-container"></section>
-<a class="btn new-topic-btn" href="new-topic.html">Նոր աշխատանքային թեմա ստեղծել</a>
+<a class="btn new-topic-btn" href="new-topic.html" data-i18n="forum.newTopic">Նոր աշխատանքային թեմա ստեղծել</a>
 </main>
 <script src="./js/forum.js" type="module"></script>
 </body>
