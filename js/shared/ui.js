@@ -1,3 +1,5 @@
+import { initializeLocalization } from '../i18n/runtime.js';
+import { initializeAccountLanguage, mountLanguageSwitcher } from '../i18n/preferences.js';
 import { authMessage, isAuthPage, validateAuthForm } from './auth-messages.js';
 import { auth } from '../services/index.js';
 
@@ -109,6 +111,7 @@ export function confirmAction(message) {
 
 export async function bootstrap({ protectedPage = true, requireOnboarding = true, showNotifications = protectedPage } = {}) {
   initializeTheme();
+  mountLanguageSwitcher();
   document.querySelectorAll('.dropdown-container').forEach(container => {
     const button = container.querySelector('.dropdown-btn'), menu = container.querySelector('.dropdown-menu');
     if (!button || !menu) return;
@@ -186,13 +189,16 @@ export async function bootstrap({ protectedPage = true, requireOnboarding = true
     window.addEventListener('pageshow',event=>{if(event.persisted){leaving=false;check();}});
     window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
   }else window.addEventListener('pageshow', event => { if (event.persisted) { leaving = false; auth.me().then(next => validateSession(next)).catch(error => validateSession(null, error)); } });
+  await initializeAccountLanguage(user);
   document.body.dataset.accountId=user.id;
   const {startActivityNotifications}=await import('./activity-notifications.js');startActivityNotifications(user.id);
   return user;
 }
 
 export function start(controller) {
+  initializeLocalization();
   const run = async () => {
+    mountLanguageSwitcher();
     // Controls must not act on empty shells while the initial service reads are pending.
     const roots = [...document.body.children].filter(element => !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName));
     const previous = roots.map(element => element.inert);

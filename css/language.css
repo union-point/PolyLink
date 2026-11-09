@@ -1,0 +1,8 @@
+.language-control { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; flex-shrink:0; margin-inline-start:.75rem; }
+.language-control select { font:inherit; color:var(--font-color-primary,#222); background:var(--card-background,#fff); border:1px solid var(--border-color,#ccc); border-radius:6px; padding:.35rem .5rem; min-height:36px; max-width:100%; cursor:pointer; }
+.language-control select:focus-visible { outline:2px solid var(--primary-blue,#0a66c2); outline-offset:3px; }
+.language-control select:disabled { cursor:wait; opacity:.7; }
+.language-control [role=status] { max-width:16rem; font-size:.8rem; }
+.language-control-auth { justify-content:flex-end; padding:.6rem 1rem; margin:0; position:absolute; inset-block-start:0; inset-inline-end:0; z-index:2; }
+body:has(.language-control-auth) { padding-block-start:70px; }
+@media (max-width:600px) { .header-container { flex-wrap:wrap; } .language-control { margin-inline-start:0; } .language-control [role=status] { flex-basis:100%; } }
