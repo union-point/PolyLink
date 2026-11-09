@@ -11,7 +11,7 @@ test('own block requires confirmation before unblocking and reopening', async ()
     async block(...args) { calls.push(['block', ...args]); },
   };
   assert.equal(await openDirectWithUnblock(chat, 'peer', async message => {
-    assert.match(message, /Ապաարգելափակե՞լ/);
+    assert.deepEqual(message, { messageKey: 'chat.confirmUnblock' });
     calls.push(['confirm']); return true;
   }), room);
   assert.deepEqual(calls, [['open', 'peer'], ['confirm'], ['block', 'peer', false], ['open', 'peer']]);
@@ -43,4 +43,21 @@ test('mutual block remains unavailable after removing own block', async () => {
 test('unblocked contact opens without confirmation', async () => {
   const room = { id: 'room' };
   assert.equal(await openDirectWithUnblock({ openDirect: async () => room }, 'peer', () => assert.fail('Unexpected confirmation')), room);
+});
+
+test('localized message rendering preserves user text and treats tombstones as interface copy', async () => {
+  const { renderMessage, renderConversation } = await import('../../js/chat/render.js');
+  const message = { id:'one', sequence:'1', createdAt:'2026-11-09T12:00:00Z', sender:{id:'peer',name:'Անի'}, text:'chat.messageDeleted <b>բարև</b>' };
+  const rendered = renderMessage(message, 'owner', true);
+  assert.match(rendered, /data-i18n-content>chat\.messageDeleted &lt;b&gt;բարև&lt;\/b&gt;/);
+  assert.match(rendered, /data-i18n-format="time"/);
+  assert.match(rendered, /data-i18n-aria-label="chat.copy"/);
+  const tombstone = renderMessage({...message,deleted:true,sender:{id:'',name:''}}, 'owner', true);
+  assert.match(tombstone, /data-i18n="chat.messageDeleted"/);
+  assert.match(tombstone, /data-i18n="chat.deletedAccount"/);
+  assert.doesNotMatch(tombstone, /copy-btn/);
+  const conversation = renderConversation({id:'room',name:'User group <name>',lastMessage:message,unreadCount:'9007199254740993'}, 'room');
+  assert.match(conversation, /User group &lt;name&gt;/);
+  assert.match(conversation, /9007199254740993/);
+  assert.match(conversation, /data-i18n-format="number"/);
 });

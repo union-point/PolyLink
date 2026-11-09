@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Նամակագրություն</title>
+<title data-i18n="chat.title">Նամակագրություն</title>
 <link href="./css/style.css" rel="stylesheet"/>
 <link href="./css/message.css" rel="stylesheet"/>
 </head>
@@ -18,40 +18,40 @@
 </div>
 <nav>
 <ul class="menu">
-<li><a href="profile.html">Անձնական էջ</a></li>
-<li><a href="events.html">Իրադարձություններ</a></li>
-<li><a href="forum.html">Ֆոռում</a></li>
-<li><a class="active" href="message.html">Նամակագրություն</a></li>
-<li><a href="search.html">Որոնում</a></li>
+<li><a href="profile.html" data-i18n="chat.profile">Անձնական էջ</a></li>
+<li><a href="events.html" data-i18n="chat.events">Իրադարձություններ</a></li>
+<li><a href="forum.html" data-i18n="chat.forum">Ֆոռում</a></li>
+<li><a class="active" href="message.html" data-i18n="chat.title">Նամակագրություն</a></li>
+<li><a href="search.html" data-i18n="chat.search">Որոնում</a></li>
 </ul>
 <!-- Dropdown menu -->
 <div class="dropdown-container">
 <button class="dropdown-btn">☰</button>
 <ul class="dropdown-menu">
-<li class="mobile-nav"><a href="profile.html">Անձնական էջ</a></li>
-<li class="mobile-nav"><a href="events.html">Իրադարձություններ</a></li>
-<li class="mobile-nav"><a href="forum.html">Ֆոռում</a></li>
-<li class="mobile-nav"><a href="message.html">Նամակագրություն</a></li>
-<li class="mobile-nav"><a href="search.html">Որոնում</a></li>
-<li><a href="help.html">Օգնություն</a></li>
-<li><a href="settings.html">Կարգավորումներ</a></li>
-<li><a href="login.html">Դուրս գալ</a></li>
+<li class="mobile-nav"><a href="profile.html" data-i18n="chat.profile">Անձնական էջ</a></li>
+<li class="mobile-nav"><a href="events.html" data-i18n="chat.events">Իրադարձություններ</a></li>
+<li class="mobile-nav"><a href="forum.html" data-i18n="chat.forum">Ֆոռում</a></li>
+<li class="mobile-nav"><a href="message.html" data-i18n="chat.title">Նամակագրություն</a></li>
+<li class="mobile-nav"><a href="search.html" data-i18n="chat.search">Որոնում</a></li>
+<li><a href="help.html" data-i18n="chat.help">Օգնություն</a></li>
+<li><a href="settings.html" data-i18n="chat.settings">Կարգավորումներ</a></li>
+<li><a href="login.html" data-i18n="chat.logout">Դուրս գալ</a></li>
 </ul>
 </div>
 </nav>
 </div>
 </header>
-<main class="chat-container" aria-label="Նամակագրություն">
+<main class="chat-container" aria-label="Նամակագրություն" data-i18n-aria-label="chat.title">
 <div class="container">
 <div class="sidebar">
 <div class="sidebar-header">
-<div class="sidebar-title"><h1>Նամակագրություն</h1></div>
+<div class="sidebar-title"><h1 data-i18n="chat.title">Նամակագրություն</h1></div>
 <div class="search-box">
-<input placeholder="Որոնել զրույցներում" type="text"/>
+<input placeholder="Որոնել զրույցներում" data-i18n-placeholder="chat.searchConversations" type="text"/>
 </div>
 </div>
-<div class="chat-list" aria-label="Զրույցներ"></div>
-<div class="sidebar-footer">Ձեր զրույցները՝ մեկ տեղում</div>
+<div class="chat-list" aria-label="Զրույցներ" data-i18n-aria-label="chat.conversations"></div>
+<div class="sidebar-footer" data-i18n="chat.sidebarFooter">Ձեր զրույցները՝ մեկ տեղում</div>
 </div>
 <div class="chat-area">
 <div class="chat-header-main">
@@ -67,10 +67,10 @@
 <button class="action-icon menu-btn" type="button">⋮</button>
 </div>
 </div>
-<div class="messages" role="region" aria-label="Հաղորդագրություններ" tabindex="0"></div>
+<div class="messages" role="region" aria-label="Հաղորդագրություններ" data-i18n-aria-label="chat.messages" tabindex="0"></div>
 <div class="message-input">
 <button class="input-icon emoji-btn" type="button">😊</button>
-<input placeholder="Գրել հաղորդագրություն..." type="text"/>
+<input placeholder="Գրել հաղորդագրություն..." data-i18n-placeholder="chat.writeMessage" type="text"/>
 <button class="input-icon attachment-btn" type="button">📎</button>
 <button class="input-icon send-icon" type="button">➤</button>
 </div>
