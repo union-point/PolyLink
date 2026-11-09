@@ -70,6 +70,31 @@ class EnrollmentIT {
                 "SELECT TOP(1) " + id + " FROM dbo." + table + " ORDER BY " + id, Integer.class);
     }
 
+    @Test
+    void registrationInitializesSelectedLanguageAndRejectsUnsupportedCodes() throws Exception {
+        for (String language : List.of("hy", "en", "ru", "omitted")) {
+            var browser = f.new Browser();
+            String email = "language-" + UUID.randomUUID() + "@polytechnic.am";
+            var input =
+                    new LinkedHashMap<String, Object>(
+                            f.registration(
+                                    email, "graduate", IdentityIT.secret(), IdentityIT.salt()));
+            if (!language.equals("omitted")) input.put("language", language);
+            var response = browser.post("/auth/register", input);
+            assertThat(response.statusCode())
+                    .as(response.body())
+                    .isEqualTo(language.equals("ru") ? 400 : 200);
+            if (!language.equals("ru")) {
+                assertThat(
+                                db.queryForObject(
+                                        "SELECT l.Code FROM dbo.Users u JOIN dbo.Languages l ON l.Id=u.LanguageId WHERE u.Email=?",
+                                        String.class,
+                                        email))
+                        .isEqualTo(language.equals("omitted") ? "hy" : language);
+            }
+        }
+    }
+
     Applicant applicant(String role) throws Exception {
         String email = "enrollment-" + UUID.randomUUID() + "@polytechnic.am",
                 secret = IdentityIT.secret();

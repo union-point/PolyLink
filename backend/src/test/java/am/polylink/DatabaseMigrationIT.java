@@ -14,6 +14,38 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 class DatabaseMigrationIT {
     @Test
+    void v23ConvertsRussianPreferencesWithoutChangingOtherLanguagesOrContent() throws Exception {
+        inIsolatedDatabase(
+                connection -> {
+                    var source = new SingleConnectionDataSource(connection, true);
+                    SchemaCommand.migrations(source, "22").migrate();
+                    var db = new org.springframework.jdbc.core.JdbcTemplate(source);
+                    for (String language : java.util.List.of("hy", "en", "ru")) {
+                        db.update(
+                                "INSERT dbo.Users(FirstName,LastName,Email,RoleId,LanguageId,About) SELECT N'Language',N'Fixture',?,(SELECT TOP(1) RoleId FROM dbo.Roles),(SELECT Id FROM dbo.Languages WHERE Code=?),N'Բովանդակություն unchanged'",
+                                language + "@example.invalid",
+                                language);
+                    }
+                    SchemaCommand.migrate(connection, "upgrade");
+                    SchemaCommand.migrate(connection, "upgrade");
+                    for (String original : java.util.List.of("hy", "en", "ru")) {
+                        var row =
+                                db.queryForMap(
+                                        "SELECT l.Code,u.About FROM dbo.Users u JOIN dbo.Languages l ON l.Id=u.LanguageId WHERE u.Email=?",
+                                        original + "@example.invalid");
+                        assertThat(row.get("Code"))
+                                .isEqualTo(original.equals("ru") ? "hy" : original);
+                        assertThat(row.get("About")).isEqualTo("Բովանդակություն unchanged");
+                    }
+                    assertThat(
+                                    db.queryForObject(
+                                            "SELECT COUNT(*) FROM dbo.Languages WHERE Code='ru'",
+                                            Integer.class))
+                            .isEqualTo(1);
+                });
+    }
+
+    @Test
     void v22PreservesLegacyDatesAndUnknownEndAndGuardsNewPrecision() throws Exception {
         inIsolatedDatabase(
                 connection -> {

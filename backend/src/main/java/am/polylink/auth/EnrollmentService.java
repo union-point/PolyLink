@@ -93,8 +93,9 @@ public class EnrollmentService {
                                             request.role());
                             int language =
                                     db.queryForObject(
-                                            "SELECT Id FROM dbo.Languages WHERE Code=N'hy'",
-                                            Integer.class);
+                                            "SELECT Id FROM dbo.Languages WHERE Code=?",
+                                            Integer.class,
+                                            request.language() == null ? "hy" : request.language());
                             int id =
                                     db.queryForObject(
                                             "INSERT dbo.Users(FirstName,LastName,Email,RoleId,LanguageId) OUTPUT inserted.UserId VALUES (?,?,?,?,?)",

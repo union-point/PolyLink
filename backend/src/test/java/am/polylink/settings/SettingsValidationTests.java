@@ -37,10 +37,10 @@ class SettingsValidationTests {
 
     @Test
     void onlySupportedLanguageCodesAreAccepted() {
-        for (var code : List.of("hy", "en", "ru"))
+        for (var code : List.of("hy", "en"))
             assertThatCode(() -> SettingsService.validate(Map.of("language", code)))
                     .doesNotThrowAnyException();
-        for (var code : List.of("HY", "fr", "", "en-US"))
+        for (var code : List.of("HY", "fr", "", "en-US", "ru"))
             assertThatThrownBy(() -> SettingsService.validate(Map.of("language", code)))
                     .isInstanceOf(AuthFailure.class);
     }

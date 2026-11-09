@@ -160,6 +160,7 @@ const operations = {
     return enrollmentState(state);
   },
   'auth.register': (state, data) => {
+    if(data.language !== undefined && !['hy','en'].includes(data.language)) throw new DataError('VALIDATION','Invalid language.');
     const address=universityEmail(data.email);
     const expired=state.users.find(user=>user.email===address&&user.status==='pending'&&Date.now()-user.enrollment.savedAt>=7*86400000);
     if(expired){expired.email=`expired-${expired.id}@deleted.invalid`;delete state.credentials[expired.id];delete expired.enrollment;expired.status='deleted';}
@@ -167,7 +168,7 @@ const operations = {
     if(!state.users.some(user=>user.email===address)) {
       const user={id:nextId(state,'user'),firstName:required(data.firstName,'firstName',100),lastName:required(data.lastName,'lastName',100),email:address,role:data.role||'graduate',status:'pending',onboardingComplete:false,jobTitle:'',description:'',avatar:'image/logo.png',cover:'image/background1.jpg',institute:'',specialization:'',graduationYear:''};
       user.name=`${user.firstName} ${user.lastName}`;user.enrollment={revision:1,savedAt:Date.now(),profile:{firstName:user.firstName,lastName:user.lastName,role:user.role}};
-      state.users.push(user);state.credentials[user.id]=data.digest;state.settings[user.id]=defaults();state.enrollmentUserId=user.id;
+      state.users.push(user);state.credentials[user.id]=data.digest;state.settings[user.id]={...defaults(),language:data.language ?? 'hy'};state.enrollmentUserId=user.id;
     }
     return {status:'enrollment'};
   },
@@ -292,7 +293,7 @@ const operations = {
   'settings.update': (state, data) => {
     const settings = state.settings[me(state).id] ||= defaults();
     for(const [key,value]of Object.entries(data)) {
-      if(key==='twoFactorEnabled'||!(key in defaults())||(key==='language'? !['hy','en','ru'].includes(value):typeof value!=='boolean'))throw new DataError('VALIDATION','Անվավեր կարգավորում։');
+      if(key==='twoFactorEnabled'||!(key in defaults())||(key==='language'? !['hy','en'].includes(value):typeof value!=='boolean'))throw new DataError('VALIDATION','Անվավեր կարգավորում։');
     }
     for (const key of Object.keys(defaults())) if (key in data) {
       if (key === 'language') { if (!['hy', 'en', 'ru'].includes(data.language)) throw new DataError('VALIDATION', 'Անվավեր լեզու։'); settings.language = data.language; }

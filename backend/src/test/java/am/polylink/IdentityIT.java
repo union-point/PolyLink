@@ -86,9 +86,12 @@ class IdentityIT {
                         b.call(
                                         "PATCH",
                                         "/settings",
-                                        Map.of("isProfilePublic", false, "language", "ru"))
+                                        Map.of("isProfilePublic", false, "language", "en"))
                                 .statusCode())
                 .isEqualTo(200);
+        assertThat(b.call("PATCH", "/settings", Map.of("language", "ru")).statusCode())
+                .isEqualTo(400);
+        assertThat(b.json(b.get("/settings")).path("language").asText()).isEqualTo("en");
         assertThat(peer.browser.get("/users/" + user.id).statusCode()).isEqualTo(404);
         String version = user.login.path("session").path("versions").path("credential").asText();
         var factor =

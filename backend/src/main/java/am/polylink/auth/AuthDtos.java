@@ -31,7 +31,8 @@ public final class AuthDtos {
             @NotBlank @Size(max = 100) String lastName,
             @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{43}") String loginSecret,
             @NotNull @Valid Derivation derivation,
-            @NotNull @Pattern(regexp = "graduate|lecturer") String role) {
+            @NotNull @Pattern(regexp = "graduate|lecturer") String role,
+            @Pattern(regexp = "hy|en") String language) {
         @Override
         public String toString() {
             return "Registration[redacted]";

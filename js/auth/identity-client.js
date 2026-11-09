@@ -132,12 +132,12 @@ export function createIdentityClient(api){
       if(!pending||pending.challenge.challengeId!==challengeId)throw new DataError('UNAUTHORIZED','Start signing in again.');
       return transition(async()=>{const attempt=pending;const result=await post('/auth/login/verify',{challengeId,code});return complete(result,attempt.derived,attempt.settings);});
     },
-    async register({email,password,firstName,lastName,role='graduate'}){
+    async register({email,password,firstName,lastName,role='graduate',language='hy'}){
       validatePassword(password);
       email=universityEmail(email);
       const s=await sodium(),settings={scheme:'PLK1',salt:s.to_base64(s.randombytes_buf(16),s.base64_variants.URLSAFE_NO_PADDING),opsLimit:2,memoryBytes:67108864};
       const derived=await derive(password,settings);
-      try{const result=await post('/auth/register',{email,firstName,lastName,role,derivation:settings,loginSecret:s.to_base64(derived.login,s.base64_variants.URLSAFE_NO_PADDING)});await clear();return result;}
+      try{const result=await post('/auth/register',{email,firstName,lastName,role,language,derivation:settings,loginSecret:s.to_base64(derived.login,s.base64_variants.URLSAFE_NO_PADDING)});await clear();return result;}
       finally{derived.login.fill(0);derived.wrapping.fill(0);}
     },
     async verifyEmail({challengeId,code}){return post('/auth/email/verify',{challengeId,code});},

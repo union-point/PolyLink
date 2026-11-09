@@ -27,9 +27,13 @@ export async function transaction(action, { write = false, reset = false } = {})
     request.onsuccess = () => {
       try {
         const state = reset || !request.result ? createSeed() : request.result;
+        let normalized = false;
+        for (const settings of Object.values(state.settings || {})) {
+          if (settings.language === 'ru') { settings.language = 'hy'; normalized = true; }
+        }
         result = action(state);
         if (result instanceof Promise) throw new Error('Mock transaction actions must be synchronous');
-        if (write || reset || !request.result) store.put(state, 'dataset');
+        if (write || reset || normalized || !request.result) store.put(state, 'dataset');
       } catch (error) { failure = error; tx.abort(); }
     };
     tx.oncomplete = () => resolve(result);

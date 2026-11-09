@@ -43,7 +43,7 @@ public class SettingsService {
                 (key, value) -> {
                     if (!FIELDS.containsKey(key)) throw AuthFailure.invalid();
                     if (key.equals("language")) {
-                        if (!(value instanceof String) || !Set.of("hy", "en", "ru").contains(value))
+                        if (!(value instanceof String) || !Set.of("hy", "en").contains(value))
                             throw AuthFailure.invalid();
                     } else if (!(value instanceof Boolean)) throw AuthFailure.invalid();
                 });
