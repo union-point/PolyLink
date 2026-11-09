@@ -1,3 +1,4 @@
+import { t, bindText } from './i18n/runtime.js';
 import { auth } from './services/index.js';
 import { start, initializeTheme, pending, showError } from './shared/ui.js';
 import { finishLogin, inlineCode, initializePasswordControls } from './shared/auth-ui.js';
@@ -12,6 +13,8 @@ start(async () => {
   const form = element('profile-info-form'), fields = element('profile-fields');
   const codeForm = element('enrollment-code'), loginForm = element('enrollment-login');
   const status = element('enrollment-status');
+  function clearText(node) { node.removeAttribute('data-i18n'); node.removeAttribute('data-i18n-params'); node.textContent = ''; }
+  const clearStatus = () => clearText(status);
   let refreshSelects = () => {};
   let state, challenge, resendAt = 0, dirty = false, busy = false;
   function setChallenge(value) {
@@ -30,12 +33,12 @@ start(async () => {
       else item.removeAttribute('aria-current');
     });
     const text = {
-      profile: ['Լրացրեք Ձեր պրոֆիլը', ''],
-      code: ['Հաստատեք Ձեր էլ․ փոստը', 'Մնացել է մեկ քայլ՝ հաշիվը հաստատելու համար։'],
-      login: ['Ձեր պրոֆիլը պատրաստ է', ''],
+      profile: ['enrollment.profileTitle', null],
+      code: ['enrollment.codeTitle', 'enrollment.codeDescription'],
+      login: ['enrollment.loginTitle', null],
     }[name];
-    element('step-title').textContent = text[0];
-    element('step-description').textContent = text[1];
+    bindText(element('step-title'), text[0]);
+    if (text[1]) bindText(element('step-description'), text[1]); else clearText(element('step-description'));
     element('step-description').hidden = !text[1];
   }
   function roleFields() {
@@ -49,7 +52,7 @@ start(async () => {
   function render(next) {
     state = next;
     element('enrollment-email').textContent = state.email;
-    status.textContent = '';
+    clearStatus();
     if (next.status === 'admitted') { step('login'); element('password').focus(); return; }
     for (const [key, value] of Object.entries(next.profile)) {
       if (key === 'role') {
@@ -69,7 +72,7 @@ start(async () => {
     if (next.status === 'enrollment') {
       const options = await auth.enrollmentOptions();
       for (const [field, list] of [['instituteId', options.institutes], ['specializationId', options.specializations], ['departmentId', options.departments], ['professionId', options.professions]])
-        element(field).replaceChildren(new Option('Ընտրեք…', ''), ...list.map(item => new Option(item.name, String(item.id))));
+        element(field).replaceChildren(bindText(new Option('', ''), 'enrollment.choose'), ...list.map(item => new Option(item.name, String(item.id))));
     }
     refreshSelects = initializeSelects(form);
     render(next);
@@ -77,14 +80,14 @@ start(async () => {
 
   form.addEventListener('input', event => {
     if (event.target.type === 'file') return;
-    dirty = true; status.textContent = '';
+    dirty = true; clearStatus();
   });
   form.querySelectorAll('[name=role]').forEach(input => input.addEventListener('change', roleFields));
   function profile() {
     const graduate = selectedRole() === 'graduate';
     const numeric = name => element(name).value ? Number(element(name).value) : null;
     if (graduate && numeric('endYear') < numeric('startYear'))
-      throw new DataError('VALIDATION', 'Ուսման ավարտը չի կարող լինել սկզբից առաջ։', { endYear: 'Ստուգեք ուսման տարիները։' });
+      throw Object.assign(new DataError('VALIDATION', t('enrollment.invalidYearRange'), { endYear: t('enrollment.checkYears') }), { messageKey: 'enrollment.invalidYearRange', fieldErrorKeys: { endYear: 'enrollment.checkYears' } });
     return {
       revision: state.revision, role: selectedRole(), firstName: state.profile.firstName, lastName: state.profile.lastName, instituteId: numeric('instituteId'),
       diplomaNumber: graduate ? element('diplomaNumber').value.trim() : null,
@@ -106,16 +109,16 @@ start(async () => {
   }
   async function save(data) {
     render(await auth.saveEnrollment(data));
-    status.textContent = 'Տվյալները պահպանված են։';
+    bindText(status, 'enrollment.saved');
   }
   element('save-profile').onclick = () => profileAction(element('save-profile'), save);
   form.onsubmit = event => {
     event.preventDefault();
     profileAction(element('submit-profile'), async data => {
-      if (challenge && !dirty) { status.textContent = ''; step('code'); updateResend(); element('verification-code').focus(); return; }
+      if (challenge && !dirty) { clearStatus(); step('code'); updateResend(); element('verification-code').focus(); return; }
       if (dirty || !state.profile.diplomaNumber && selectedRole() === 'graduate' || !state.profile.professionId && selectedRole() === 'lecturer') await save(data);
       setChallenge(await auth.submitEnrollment({ revision: state.revision }));
-      status.textContent = '';
+      clearStatus();
       element('verification-code').value = '';
       step('code'); updateResend(); element('verification-code').focus();
     });
@@ -135,7 +138,7 @@ start(async () => {
   function updateResend() {
     const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)) || 0;
     element('resend-code').disabled = busy || seconds > 0;
-    element('resend-countdown').textContent = seconds ? `Կրկին ուղարկել՝ ${seconds} վրկ․ հետո` : '';
+    if (seconds) bindText(element('resend-countdown'), 'enrollment.resendCountdown', { seconds }); else clearText(element('resend-countdown'));
   }
   element('resend-code').onclick = async () => {
     if (busy || !challenge) return;
@@ -143,7 +146,7 @@ start(async () => {
     await pending(element('resend-code'), codeForm, async () => {
       setChallenge(await auth.resendChallenge({ challengeId: challenge.challengeId }));
       element('verification-code').value = '';
-      status.textContent = 'Նոր կոդն ուղարկված է Ձեր էլ․ փոստին։';
+      bindText(status, 'enrollment.codeSent');
       element('verification-code').focus();
     });
     busy = false; updateResend();

@@ -4,7 +4,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Լրացրեք Ձեր պրոֆիլը | PolyLink</title>
+  <title data-i18n="enrollment.pageTitle">Լրացրեք Ձեր պրոֆիլը | PolyLink</title>
   <link rel="stylesheet" href="./css/auth.css">
   <link rel="stylesheet" href="./css/select.css">
   <link rel="stylesheet" href="./css/profile-info.css">
@@ -12,71 +12,71 @@
 <body class="enrollment-page">
   <main class="container">
     <header class="enrollment-header">
-      <a class="brand" href="login.html" aria-label="PolyLink՝ մուտքի էջ"><img src="./image/logo.png" alt=""><span>PolyLink</span></a>
-      <ol class="enrollment-steps" aria-label="Գրանցման քայլերը">
-      <li data-step="profile" aria-current="step"><span class="step-number">1</span><span class="step-label">Պրոֆիլ</span></li>
-      <li data-step="code"><span class="step-number">2</span><span class="step-label">Էլ․ փոստ</span></li>
-      <li data-step="login"><span class="step-number">3</span><span class="step-label">Մուտք</span></li>
+      <a class="brand" href="login.html" aria-label="PolyLink՝ մուտքի էջ" data-i18n-aria-label="enrollment.loginPage"><img src="./image/logo.png" alt=""><span>PolyLink</span></a>
+      <ol class="enrollment-steps" aria-label="Գրանցման քայլերը" data-i18n-aria-label="enrollment.steps">
+      <li data-step="profile" aria-current="step"><span class="step-number">1</span><span class="step-label"><span data-i18n="enrollment.profileStep">Պրոֆիլ</span></span></li>
+      <li data-step="code"><span class="step-number">2</span><span class="step-label"><span data-i18n="enrollment.emailStep">Էլ․ փոստ</span></span></li>
+      <li data-step="login"><span class="step-number">3</span><span class="step-label"><span data-i18n="enrollment.loginStep">Մուտք</span></span></li>
       </ol>
     </header>
-    <div class="enrollment-intro"><h1 id="step-title">Լրացրեք Ձեր պրոֆիլը</h1>
+    <div class="enrollment-intro"><h1 id="step-title" data-i18n="enrollment.profileTitle">Լրացրեք Ձեր պրոֆիլը</h1>
       <p id="step-description" hidden></p>
       <p id="enrollment-email" class="email-badge"></p>
     </div>
     <form novalidate id="profile-info-form">
       <fieldset id="profile-fields" disabled>
         <div class="profile-basics">
-        <fieldset class="role-fieldset"><legend>Ձեր կարգավիճակը</legend>
+        <fieldset class="role-fieldset"><legend><span data-i18n="enrollment.role">Ձեր կարգավիճակը</span></legend>
           <div class="role-segments">
-            <label><input type="radio" name="role" value="graduate" checked><span>Շրջանավարտ</span></label>
-            <label><input type="radio" name="role" value="lecturer"><span>Դասախոս</span></label>
+            <label><input type="radio" name="role" value="graduate" checked><span><span data-i18n="enrollment.graduate">Շրջանավարտ</span></span></label>
+            <label><input type="radio" name="role" value="lecturer"><span><span data-i18n="enrollment.lecturer">Դասախոս</span></span></label>
           </div>
         </fieldset>
-        <section class="avatar-section" aria-label="Պրոֆիլի լուսանկար">
-          <div class="avatar-heading"><label for="avatar-file">Պրոֆիլի լուսանկար <span class="optional">(ոչ պարտադիր)</span></label><button type="button" id="remove-avatar" class="text-button" aria-label="Հեռացնել լուսանկարը" hidden>Հեռացնել</button></div>
+        <section class="avatar-section" aria-label="Պրոֆիլի լուսանկար" data-i18n-aria-label="enrollment.photo">
+          <div class="avatar-heading"><label for="avatar-file"><span data-i18n="enrollment.photo">Պրոֆիլի լուսանկար</span> <span class="optional"><span data-i18n="enrollment.optional">(ոչ պարտադիր)</span></span></label><button type="button" id="remove-avatar" class="text-button" aria-label="Հեռացնել լուսանկարը" data-i18n-aria-label="enrollment.removePhotoLabel" hidden><span data-i18n="enrollment.removePhoto">Հեռացնել</span></button></div>
           <div class="avatar-dropzone" id="avatar-dropzone">
-            <img id="avatar-preview" src="./image/logo.png" alt="Լուսանկարի նախադիտում">
-            <div class="avatar-copy"><strong>Ավելացրեք Ձեր լուսանկարը</strong><p>Քաշեք պատկերն այստեղ կամ ընտրեք ֆայլը։</p><small id="avatar-help">JPG կամ PNG, առավելագույնը՝ 5 ՄԲ։</small><p id="avatar-status" role="status"></p></div>
+            <img id="avatar-preview" src="./image/logo.png" alt="Լուսանկարի նախադիտում" data-i18n-alt="enrollment.photoPreview">
+            <div class="avatar-copy"><strong><span data-i18n="enrollment.addPhoto">Ավելացրեք Ձեր լուսանկարը</span></strong><p><span data-i18n="enrollment.photoDrop">Քաշեք պատկերն այստեղ կամ ընտրեք ֆայլը։</span></p><small id="avatar-help"><span data-i18n="enrollment.photoHelp">JPG կամ PNG, առավելագույնը՝ 5 ՄԲ։</span></small><p id="avatar-status" role="status"></p></div>
             <input type="file" id="avatar-file" accept="image/jpeg,image/png" aria-describedby="avatar-help avatar-status">
           </div>
         </section>
-        <div class="biography-field"><label for="biography">Ձեր մասին <span class="optional">(ոչ պարտադիր)</span></label><textarea id="biography" name="biography" placeholder="Ձեր փորձն ու հետաքրքրությունները" maxlength="2000" rows="2"></textarea></div>
+        <div class="biography-field"><label for="biography"><span data-i18n="enrollment.about">Ձեր մասին</span> <span class="optional"><span data-i18n="enrollment.optional">(ոչ պարտադիր)</span></span></label><textarea id="biography" name="biography" placeholder="Ձեր փորձն ու հետաքրքրությունները" data-i18n-placeholder="enrollment.aboutPlaceholder" maxlength="2000" rows="2"></textarea></div>
         </div>
         <section class="university-section" aria-labelledby="university-title">
-          <h2 id="university-title">Համալսարանի տվյալներ</h2>
-          <div class="university-field"><label for="instituteId">Ֆակուլտետ/ինստիտւտ</label><select id="instituteId" name="instituteId" required></select></div>
+          <h2 id="university-title"><span data-i18n="enrollment.university">Համալսարանի տվյալներ</span></h2>
+          <div class="university-field"><label for="instituteId"><span data-i18n="enrollment.institute">Ֆակուլտետ/ինստիտւտ</span></label><select id="instituteId" name="instituteId" required></select></div>
           <div data-graduate>
-            <div class="university-field"><label for="specializationId">Մասնագիտացում</label><select id="specializationId" name="specializationId"></select></div>
+            <div class="university-field"><label for="specializationId"><span data-i18n="enrollment.specialization">Մասնագիտացում</span></label><select id="specializationId" name="specializationId"></select></div>
             <div class="form-grid">
-              <div><label for="startYear">Ուսման սկիզբ</label><input id="startYear" name="startYear" type="number" value="2021" placeholder="2021" min="1900" max="2200"></div>
-              <div><label for="endYear">Ուսման ավարտ</label><input id="endYear" name="endYear" type="number" value="2025" placeholder="2025" min="1900" max="2200"></div>
+              <div><label for="startYear"><span data-i18n="enrollment.startYear">Ուսման սկիզբ</span></label><input id="startYear" name="startYear" type="number" value="2021" placeholder="2021" min="1900" max="2200"></div>
+              <div><label for="endYear"><span data-i18n="enrollment.endYear">Ուսման ավարտ</span></label><input id="endYear" name="endYear" type="number" value="2025" placeholder="2025" min="1900" max="2200"></div>
             </div>
-            <div class="university-field"><label for="diplomaNumber">Դիպլոմի համար</label><input id="diplomaNumber" name="diplomaNumber" placeholder="օրինակ՝ AB123456" maxlength="100" autocomplete="off"></div>
+            <div class="university-field"><label for="diplomaNumber"><span data-i18n="enrollment.diploma">Դիպլոմի համար</span></label><input id="diplomaNumber" name="diplomaNumber" placeholder="օրինակ՝ AB123456" data-i18n-placeholder="enrollment.diplomaPlaceholder" maxlength="100" autocomplete="off"></div>
           </div>
           <div data-lecturer hidden>
-            <label for="departmentId">Ամբիոն</label><select id="departmentId" name="departmentId"></select>
-            <label for="professionId">Մասնագիտություն</label><select id="professionId" name="professionId"></select>
+            <label for="departmentId"><span data-i18n="enrollment.department">Ամբիոն</span></label><select id="departmentId" name="departmentId"></select>
+            <label for="professionId"><span data-i18n="enrollment.profession">Մասնագիտություն</span></label><select id="professionId" name="professionId"></select>
           </div>
         </section>
-        <div class="form-actions"><button type="button" class="secondary-btn" id="save-profile">Պահպանել</button><button type="submit" class="signin-btn" id="submit-profile">Շարունակել</button></div>
+        <div class="form-actions"><button type="button" class="secondary-btn" id="save-profile"><span data-i18n="enrollment.save">Պահպանել</span></button><button type="submit" class="signin-btn" id="submit-profile"><span data-i18n="enrollment.continue">Շարունակել</span></button></div>
       </fieldset>
     </form>
     <form novalidate id="enrollment-code" class="verification-panel" hidden>
       <div class="verification-symbol" aria-hidden="true">✉</div>
-      <p>Հաստատման կոդն ուղարկել ենք վերևում նշված էլ․ փոստի հասցեին։ Ստուգեք նաև սպամ նամակների պանակը։</p>
-      <label for="verification-code">Վեցանիշ հաստատման կոդ</label>
+      <p><span data-i18n="enrollment.codeNotice">Հաստատման կոդն ուղարկել ենք վերևում նշված էլ․ փոստի հասցեին։ Ստուգեք նաև սպամ նամակների պանակը։</span></p>
+      <label for="verification-code"><span data-i18n="enrollment.code">Վեցանիշ հաստատման կոդ</span></label>
       <input id="verification-code" name="code" class="single-code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-      <button type="submit" class="signin-btn">Հաստատել էլ․ փոստը</button>
-      <div class="verification-actions"><button type="button" id="resend-code" class="text-button">Կրկին ուղարկել կոդը</button><span id="resend-countdown" class="field-hint"></span></div>
-      <button type="button" id="edit-profile" class="text-button">← Փոխել պրոֆիլի տվյալները</button>
+      <button type="submit" class="signin-btn"><span data-i18n="enrollment.verifyEmail">Հաստատել էլ․ փոստը</span></button>
+      <div class="verification-actions"><button type="button" id="resend-code" class="text-button"><span data-i18n="enrollment.resend">Կրկին ուղարկել կոդը</span></button><span id="resend-countdown" class="field-hint"></span></div>
+      <button type="button" id="edit-profile" class="text-button"><span data-i18n="enrollment.editProfile">← Փոխել պրոֆիլի տվյալները</span></button>
     </form>
     <form novalidate id="enrollment-login" hidden>
-      <p class="success-notice">Ձեր հաշիվը հաստատված է։ Մուտքագրեք գաղտնաբառը՝ մուտք գործելու համար։</p>
-      <label for="password">Գաղտնաբառ</label><div class="password-wrapper"><input type="password" id="password" name="password" autocomplete="current-password" placeholder="Մուտքագրեք Ձեր գաղտնաբառը" maxlength="128" required><button type="button" class="toggle-password">◉</button></div>
-      <button type="submit" class="signin-btn">Մուտք գործել</button>
+      <p class="success-notice"><span data-i18n="enrollment.admittedNotice">Ձեր հաշիվը հաստատված է։ Մուտքագրեք գաղտնաբառը՝ մուտք գործելու համար։</span></p>
+      <label for="password"><span data-i18n="enrollment.password">Գաղտնաբառ</span></label><div class="password-wrapper"><input type="password" id="password" name="password" autocomplete="current-password" placeholder="Մուտքագրեք Ձեր գաղտնաբառը" data-i18n-placeholder="enrollment.passwordPlaceholder" maxlength="128" required><button type="button" class="toggle-password">◉</button></div>
+      <button type="submit" class="signin-btn"><span data-i18n="enrollment.signIn">Մուտք գործել</span></button>
     </form>
     <p id="enrollment-status" role="status" aria-live="polite"></p>
-    <footer class="enrollment-footer"><button type="button" id="enrollment-logout" class="text-button">Դուրս գալ</button><a href="login.html">Վերադառնալ մուտքի էջ</a></footer>
+    <footer class="enrollment-footer"><button type="button" id="enrollment-logout" class="text-button"><span data-i18n="enrollment.logout">Դուրս գալ</span></button><a href="login.html"><span data-i18n="enrollment.backToLogin">Վերադառնալ մուտքի էջ</span></a></footer>
   </main>
   <script type="module" src="./js/profile-info.js"></script>
 </body>
