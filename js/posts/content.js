@@ -17,16 +17,16 @@ export function postPlainText(html) {
 export function validatePostInput(value) {
   const errors = {};
   const title = typeof value.title === 'string' ? value.title.trim() : '';
-  if (!title || title.length > 255) errors.title = 'Վերնագիրը պետք է պարունակի 1–255 նիշ։';
+  if (!title || title.length > 255) errors.title = 'posts.validation.title';
   const raw = typeof value.content === 'string' ? value.content : '';
   const content = sanitizePostHtml(raw), text = postPlainText(content);
-  if (raw.length > 100000 || !text || text.length > 20000) errors.content = 'Բովանդակությունը պետք է պարունակի 1–20000 նիշ։';
-  if (!['job','internship','training'].includes(value.category)) errors.category = 'Ընտրեք տեսակը։';
-  if (typeof value.sphereCode !== 'string' || (value.sphereCode.length > 32 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value.sphereCode))) errors.sphereCode = 'Ընտրեք ուղղությունը։';
-  if (Object.keys(errors).length) throw new DataError('VALIDATION','Ստուգեք լրացված դաշտերը։',errors);
+  if (raw.length > 100000 || !text || text.length > 20000) errors.content = 'posts.validation.content';
+  if (!['job','internship','training'].includes(value.category)) errors.category = 'posts.validation.type';
+  if (typeof value.sphereCode !== 'string' || (value.sphereCode.length > 32 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value.sphereCode))) errors.sphereCode = 'posts.validation.sphere';
+  if (Object.keys(errors).length) throw new DataError('VALIDATION','posts.validation.fields',errors);
   return { title, content, category: value.category, sphereCode: value.sphereCode };
 }
 export function validateComment(value) {
-  if (typeof value !== 'string' || !value.replace(/\u00a0/g,' ').trim() || value.trim().length > 2000) throw new DataError('VALIDATION','Մեկնաբանությունը պետք է պարունակի 1–2000 նիշ։',{text:'Առավելագույնը 2000 նիշ։'});
+  if (typeof value !== 'string' || !value.replace(/\u00a0/g,' ').trim() || value.trim().length > 2000) throw new DataError('VALIDATION','posts.validation.comment',{text:'posts.validation.commentLimit'});
   return value.trim();
 }

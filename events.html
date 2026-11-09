@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Պոլիտեխնիկ - Աշխատանքային Հայտարարություններ</title>
+  <title data-i18n="posts.pageTitle">Պոլիտեխնիկ - Աշխատանքային Հայտարարություններ</title>
   <link rel="stylesheet" href="./css/events.css">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/posts.css">
@@ -16,24 +16,24 @@
   <header class="header">
     <div class="header-container">
       <div class="logo-container">
-        <img class="logo-img" src="./image/logo.png" alt="Logo" class="logo-img">
+        <img class="logo-img" src="./image/logo.png" alt="PolyLink logo" data-i18n-alt="profile.logoAlt" class="logo-img">
         <h3 class="logo-text">PolyLink</h3>
       </div>
       <nav>
         <ul class="menu">
-          <li><a href="profile.html">Անձնական էջ</a></li>
-          <li><a href="events.html" class="active">Իրադարձություններ</a></li>
-          <li><a href="forum.html">Ֆոռում</a></li>
-          <li><a href="message.html">Նամակագրություն</a></li>
-          <li><a href="search.html">Որոնում</a></li>
+          <li><a href="profile.html" data-i18n="profile.nav.profile">Անձնական էջ</a></li>
+          <li><a href="events.html" class="active" data-i18n="profile.nav.events">Իրադարձություններ</a></li>
+          <li><a href="forum.html" data-i18n="profile.nav.forum">Ֆոռում</a></li>
+          <li><a href="message.html" data-i18n="profile.nav.messages">Նամակագրություն</a></li>
+          <li><a href="search.html" data-i18n="profile.nav.search">Որոնում</a></li>
         </ul>
         <!-- Dropdown menu -->
         <div class="dropdown-container">
           <button class="dropdown-btn">☰</button>
           <ul class="dropdown-menu">
-            <li><a href="help.html">Help</a></li>
-            <li><a href="settings.html">Կարգավորումներ</a></li>
-            <li><a href="login.html">Դուրս գալ</a></li>
+            <li><a href="help.html" data-i18n="profile.nav.help">Օգնություն</a></li>
+            <li><a href="settings.html" data-i18n="profile.nav.settings">Կարգավորումներ</a></li>
+            <li><a href="login.html" data-i18n="profile.nav.logout">Դուրս գալ</a></li>
           </ul>
         </div>
       </nav>
@@ -45,15 +45,15 @@
       <div class="upper-container">
         <div class="create-post-container">
           <div class="avatar-wrapper">
-            <img src="image/logo.png" alt="User"
+            <img src="image/logo.png" alt="Member photo" data-i18n-alt="posts.userAvatar"
               class="modal-user-img">
           </div>
-          <button class="create-post-btn">Ավելացնել հայտարարություն</button>
+          <button class="create-post-btn" data-i18n="posts.create">Ավելացնել հայտարարություն</button>
 
         </div>
         <div class="filters">
-          <select class="tag-selector" aria-label="Ուղղության զտիչ"><option value="">Բոլոր ուղղությունները</option></select>
-          <select class="tag-selector category-selector" aria-label="Տեսակի զտիչ"><option value="">Բոլոր տեսակները</option></select>
+          <select class="tag-selector" aria-label="Ուղղության զտիչ" data-i18n-aria-label="posts.sphereFilter"><option value="" data-i18n="posts.allSpheres">Բոլոր ուղղությունները</option></select>
+          <select class="tag-selector category-selector" aria-label="Տեսակի զտիչ" data-i18n-aria-label="posts.typeFilter"><option value="" data-i18n="posts.allTypes">Բոլոր տեսակները</option></select>
         </div>
         <div data-options-status></div>
       </div>
