@@ -1,6 +1,6 @@
-import { initializeLocalization } from '../i18n/runtime.js';
+import { initializeLocalization, t, bindText, bindAttribute, bindMessage, clearTextBinding, formatDateTime, formatMonth, formatRelativeTime, formatTime } from '../i18n/runtime.js';
 import { initializeAccountLanguage, mountLanguageSwitcher } from '../i18n/preferences.js';
-import { authMessage, isAuthPage, validateAuthForm } from './auth-messages.js';
+import { authMessage, errorDescriptor, isAuthPage, validateAuthForm } from './auth-messages.js';
 import { auth } from '../services/index.js';
 
 export function applyTheme(theme) {
@@ -30,17 +30,17 @@ export function errorRegion(container) {
   return region;
 }
 export function showError(container, error) {
-  const region = errorRegion(container); region.setAttribute('role', 'alert'); region.textContent = isAuthPage() ? authMessage(error.message, error.code) : error.message;
+  const region = errorRegion(container); region.setAttribute('role', 'alert'); bindMessage(region, errorDescriptor(error));
   for (const [field, message] of Object.entries(error.fieldErrors || {})) {
     const element = [...container.querySelectorAll('input,select,textarea,[contenteditable]')].find(element => element.name === field || element.id === field || element.dataset.name === field);
-    if (element) { element.classList.add('error'); element.setAttribute('aria-invalid', 'true'); element.title = isAuthPage() ? authMessage(message, 'VALIDATION') : message; }
+    if (element) { element.classList.add('error'); element.setAttribute('aria-invalid', 'true'); bindMessage(element, errorDescriptor(error, field), 'title'); }
   }
 }
 export async function pending(button, container, action) {
   if (button?.disabled) return false;
   if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-  errorRegion(container).textContent = '';
-  container.querySelectorAll('[aria-invalid]').forEach(input => { input.classList.remove('error'); input.removeAttribute('aria-invalid'); input.removeAttribute('title'); });
+  bindMessage(errorRegion(container), '');
+  container.querySelectorAll('[aria-invalid]').forEach(input => { input.removeAttribute('data-i18n-title'); input.classList.remove('error'); input.removeAttribute('aria-invalid'); input.removeAttribute('title'); });
   try {
     const invalid = isAuthPage() && (button?.type === 'submit' || button?.id === 'save-profile') && validateAuthForm(container);
     if (invalid) throw invalid;
@@ -51,35 +51,20 @@ export async function pending(button, container, action) {
 }
 export function notify(message) {
   document.querySelector('[data-toast]')?.remove();
-  const toast = document.createElement('div'); toast.dataset.toast = ''; toast.setAttribute('role', 'status'); toast.textContent = message;
+  const toast = document.createElement('div'); toast.dataset.toast = ''; toast.setAttribute('role', 'status'); bindMessage(toast, message);
   toast.style.cssText = 'position:fixed;bottom:calc(24px + var(--activity-dock-space,0px));right:24px;padding:16px 24px;background:#2c3e50;color:white;border-radius:8px;z-index:10000;max-width:90vw';
   document.body.appendChild(toast); setTimeout(() => toast.remove(), 3500);
 }
 export function stateMessage(container, message, { retry } = {}) {
   container.replaceChildren();
-  const text = document.createElement('p'); text.setAttribute('role', 'status'); text.style.cssText = 'text-align:center;padding:2rem'; text.textContent = message; container.appendChild(text);
-  if (retry) { const button = document.createElement('button'); button.className = 'primary-btn'; button.textContent = 'Կրկին փորձել'; button.onclick = retry; container.appendChild(button); }
+  const text = document.createElement('p'); text.setAttribute('role', 'status'); text.style.cssText = 'text-align:center;padding:2rem'; bindMessage(text, message); container.appendChild(text);
+  if (retry) { const button = document.createElement('button'); button.className = 'primary-btn'; bindText(button, 'common.retry'); button.onclick = retry; container.appendChild(button); }
 }
-export function dateTime(value) {
-  const date = new Date(value);
-  const months = ['Հունվար', 'Փետրվար', 'Մարտ', 'Ապրիլ', 'Մայիս', 'Հունիս', 'Հուլիս', 'Օգոստոս', 'Սեպտեմբեր', 'Հոկտեմբեր', 'Նոյեմբեր', 'Դեկտեմբեր'];
-  return Number.isNaN(date.getTime()) ? '' : `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-export function monthLabel(value) {
-  if (!value) return 'Ներկա';
-  const [year, month] = value.split('-').map(Number);
-  if (!year || !month) return '';
-  const months = ['հունվ.', 'փետր.', 'մարտ.', 'ապր.', 'մայ.', 'հունիս', 'հուլ.', 'օգ.', 'սեպտ.', 'հոկտ.', 'նոյ.', 'դեկ.'];
-  return `${months[month - 1]} ${year} թ.`;
-}
+export const dateTime = formatDateTime;
+export const timeLabel = formatTime;
+export const monthLabel = formatMonth;
+export const relativeTime = formatRelativeTime;
 export function dateRange(start, end) { return `${monthLabel(start)} – ${monthLabel(end)}`; }
-export function relativeTime(value) {
-  const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
-  if (!minutes) return 'Հենց հիմա';
-  if (minutes < 60) return `${minutes} րոպե առաջ`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} ժամ առաջ`;
-  return `${Math.floor(minutes / 1440)} օր առաջ`;
-}
 export function confirmAction(message) {
   let backdrop = document.getElementById('custom-confirm-backdrop');
   if (!backdrop?.querySelector('#confirm-yes')) {
@@ -87,18 +72,18 @@ export function confirmAction(message) {
     if (!backdrop) {
       backdrop = document.createElement('div'); backdrop.dataset.commonConfirm = '';
       backdrop.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;backdrop-filter:blur(5px)';
-      backdrop.innerHTML = '<div class="custom-confirm"><p data-confirm-message></p><div class="buttons"><button data-confirm-yes>Այո</button><button data-confirm-no>Ոչ</button></div></div>';
+      backdrop.innerHTML = '<div class="custom-confirm"><p data-confirm-message></p><div class="buttons"><button data-confirm-yes data-i18n="common.yes">Այո</button><button data-confirm-no data-i18n="common.no">Ոչ</button></div></div>';
       document.body.appendChild(backdrop);
     }
   }
   return new Promise(resolve => {
     const previous = document.activeElement;
     const yes = backdrop.querySelector('#confirm-yes,[data-confirm-yes]'), no = backdrop.querySelector('#confirm-no,[data-confirm-no]');
-    backdrop.querySelector('#custom-confirm-message,[data-confirm-message]').textContent = message;
+    bindMessage(backdrop.querySelector('#custom-confirm-message,[data-confirm-message]'), message);
     backdrop.style.zIndex = '2000';
     backdrop.style.display = 'flex';
     backdrop.classList.remove('hidden'); backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true');
-    backdrop.setAttribute('aria-label', 'Հաստատել գործողությունը');
+    bindAttribute(backdrop, 'aria-label', 'common.confirmAction');
     const finish = answer => { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; yes.onclick = no.onclick = null; backdrop.onkeydown = null; previous?.focus(); resolve(answer); };
     yes.onclick = () => finish(true); no.onclick = () => finish(false);
     backdrop.onkeydown = event => {
@@ -115,7 +100,7 @@ export async function bootstrap({ protectedPage = true, requireOnboarding = true
   document.querySelectorAll('.dropdown-container').forEach(container => {
     const button = container.querySelector('.dropdown-btn'), menu = container.querySelector('.dropdown-menu');
     if (!button || !menu) return;
-    button.setAttribute('aria-label', 'Բացել ընտրացանկը'); button.setAttribute('aria-expanded', 'false');
+    bindAttribute(button, 'aria-label', 'common.openMenu'); button.setAttribute('aria-expanded', 'false');
     const close = () => { container.classList.remove('menu-open'); button.setAttribute('aria-expanded', 'false'); };
     button.onclick = () => { const expanded = container.classList.toggle('menu-open'); button.setAttribute('aria-expanded', String(expanded)); };
     container.onkeydown = event => { if (event.key === 'Escape') { close(); button.focus(); } };
@@ -159,7 +144,7 @@ export async function bootstrap({ protectedPage = true, requireOnboarding = true
     location.replace('login.html');return null;
   }
   if (user && protectedPage && requireOnboarding && !user.onboardingComplete) { location.replace('profile_info.html'); return null; }
-  if(user.storageUnavailable){const notice=document.createElement('p');notice.dataset.storageNotice='';notice.setAttribute('role','status');notice.textContent='Այս դիտարկիչը չի կարող անվտանգ պահել մուտքի տվյալները։ Այլ էջ անցնելիս կամ էջը թարմացնելիս գաղտնաբառը կրկին կպահանջվի։';(document.querySelector('main')||document.body).prepend(notice);}
+  if(user.storageUnavailable){const notice=document.createElement('p');notice.dataset.storageNotice='';notice.setAttribute('role','status');bindText(notice,'common.storageNotice');(document.querySelector('main')||document.body).prepend(notice);}
   const validateSession = (nextUser, error, event) => {
     if (leaving) return;
     if (error) { showError(document.querySelector('main') || document.body, error); return; }
@@ -180,7 +165,7 @@ export async function bootstrap({ protectedPage = true, requireOnboarding = true
         if(next?.cryptoLocked){document.body.dataset.sessionCheck='';const {unlockIdentity}=await import('./auth-ui.js');next=await unlockIdentity(auth,next);if(next)user=next;}
         validateSession(next);if(next&&!leaving){delete document.body.dataset.sessionCheck;document.querySelector('[data-session-status]')?.remove();}
       }catch(error){
-        if(document.body.hasAttribute('data-session-check')){const status=document.querySelector('[data-session-status]')||document.createElement('p');status.dataset.sessionStatus='';status.setAttribute('role','status');status.textContent=error.message;document.body.appendChild(status);}
+        if(document.body.hasAttribute('data-session-check')){const status=document.querySelector('[data-session-status]')||document.createElement('p');status.dataset.sessionStatus='';status.setAttribute('role','status');bindMessage(status,errorDescriptor(error));document.body.appendChild(status);}
         else validateSession(null,error);
       }finally{checking=false;}
     };
@@ -203,7 +188,7 @@ export function start(controller) {
     const roots = [...document.body.children].filter(element => !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName));
     const previous = roots.map(element => element.inert);
     roots.forEach(element => { element.inert = true; });
-    const loading = document.createElement('p'); loading.setAttribute('role', 'status'); loading.textContent = 'Բեռնվում է...';
+    const loading = document.createElement('p'); loading.setAttribute('role', 'status'); bindText(loading, 'common.loading');
     loading.style.cssText = 'position:fixed;bottom:12px;left:12px;padding:8px 16px;background:var(--card-background,#fff);z-index:10000';
     document.body.appendChild(loading);
     try { await controller(); }

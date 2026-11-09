@@ -54,11 +54,11 @@ const markerSelector = '[data-i18n],[data-i18n-format],[data-i18n-placeholder],[
 const paramsFor = element => { try { return JSON.parse(element.getAttribute('data-i18n-params') || '{}'); } catch { return {}; } };
 function translateElement(element) {
   // Only explicitly authored bindings are eligible. Content/editor subtrees are opaque.
-  if (element.closest('[data-i18n-content], [contenteditable="true"]')) return;
+  if (element.parentElement?.closest('[data-i18n-content], [contenteditable="true"]')) return;
   const params = paramsFor(element), key = element.getAttribute('data-i18n');
   const formatter = formatters[element.getAttribute('data-i18n-format')];
   const value = formatter ? formatter(element.getAttribute('data-i18n-value')) : key ? t(key, params) : null;
-  if (value !== null && element.textContent !== value) element.textContent = value;
+  if (value !== null && !element.matches('[data-i18n-content], [contenteditable="true"]') && element.textContent !== value) element.textContent = value;
   for (const attribute of ['placeholder', 'title', 'aria-label', 'alt']) {
     const attributeKey = element.getAttribute(`data-i18n-${attribute}`);
     if (attributeKey) { const text = t(attributeKey, params); if (element.getAttribute(attribute) !== text) element.setAttribute(attribute, text); }
@@ -71,6 +71,14 @@ export function translate(root = document) {
 export function bindText(element, key, params = {}) {
   element.removeAttribute('data-i18n-format'); element.setAttribute('data-i18n', key);
   element.setAttribute('data-i18n-params', JSON.stringify(params)); translateElement(element); return element;
+}
+export const message = (messageKey, messageParams = {}) => ({ messageKey, messageParams });
+export function clearTextBinding(element) { for (const name of ['data-i18n', 'data-i18n-format', 'data-i18n-value', 'data-i18n-params']) element.removeAttribute(name); }
+export function bindMessage(element, value, attribute) {
+  if (value?.messageKey) return attribute ? bindAttribute(element, attribute, value.messageKey, value.messageParams) : bindText(element, value.messageKey, value.messageParams);
+  if (attribute) { element.removeAttribute(`data-i18n-${attribute}`); element.setAttribute(attribute, value ?? ''); }
+  else { clearTextBinding(element); element.textContent = value ?? ''; }
+  return element;
 }
 export function bindAttribute(element, attribute, key, params = {}) {
   if (!['placeholder', 'title', 'aria-label', 'alt'].includes(attribute)) throw new Error('Unsupported localized attribute');
