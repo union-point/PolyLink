@@ -1,6 +1,7 @@
 import { profiles } from '../services/index.js';
 import { profileUpdate } from './contracts.js';
 import { pending, notify, confirmAction } from '../shared/ui.js';
+import { bindText } from '../i18n/runtime.js';
 
 export class InlineEditor {
   constructor() {
@@ -18,7 +19,7 @@ export class InlineEditor {
     if (this.isEditing) return;
     this.isEditing = true; this.original = this.elements.map(element => element.textContent);
     this.elements.forEach(element => { element.contentEditable = 'true'; element.style.outline = '1px solid #0073b1'; element.style.borderRadius = '12px'; element.style.padding = '8px'; });
-    this.primary.textContent = 'Պահպանել'; this.secondary.textContent = 'Չեղարկել'; this.elements[0].focus();
+    bindText(this.primary, 'profile.save'); bindText(this.secondary, 'profile.cancel'); this.elements[0].focus();
   }
   async save() {
     if (!this.isEditing || this.saving) return;
@@ -29,16 +30,16 @@ export class InlineEditor {
       this.elements[0].textContent = user.jobTitle; this.elements[1].textContent = user.description;
     });
     this.saving = false; this.secondary.disabled = false;
-    if (saved) { this.finish(); notify('Փոփոխությունները պահպանվել են'); }
+    if (saved) { this.finish(); notify({messageKey:'profile.saved'}); }
   }
   async cancel() {
     if (!this.isEditing || this.saving) return;
-    if (this.elements.some((element,index)=>element.textContent!==this.original[index]) && !await confirmAction('Չպահպանված փոփոխությունները չեղարկե՞լ։')) return;
+    if (this.elements.some((element,index)=>element.textContent!==this.original[index]) && !await confirmAction({messageKey:'profile.discard'})) return;
     this.elements.forEach((element, index) => { element.textContent = this.original[index]; });
     this.finish();
   }
   finish() {
     this.elements.forEach(element => { element.contentEditable = 'false'; element.style.outline = ''; element.style.padding = ''; });
-    this.isEditing = false; this.primary.textContent = 'Ավելացնել բաժին'; this.secondary.textContent = 'Փոփոխել'; this.secondary.focus();
+    this.isEditing = false; bindText(this.primary, 'profile.addSection'); bindText(this.secondary, 'profile.edit'); this.secondary.focus();
   }
 }

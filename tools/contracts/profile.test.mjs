@@ -1,3 +1,4 @@
+import { formatMonth, setLanguage } from '../../js/i18n/runtime.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { profileUpdate, period, educationInput, educationRange, profileDate } from '../../js/profile/contracts.js';
@@ -8,7 +9,8 @@ import { validateCertificate } from '../../js/data/validation.js';
 import { fullExport } from '../../js/account-export.js';
 const options=profileOptions(),input={universityId:options.universities[0].id,startDate:'2020',endDate:'2020-01',isOngoing:false};
 test('education validates references and compares partial dates while preserving legacy days',()=>{
- assert.equal(profileDate('2020'),'2020');assert.equal(profileDate('2020-01'),'հունվ. 2020 թ.');
+ assert.equal(profileDate('2020'),'2020');assert.equal(profileDate('2020-01'),formatMonth('2020-01'));
+ setLanguage('en');assert.match(profileDate('2020-01'),/Jan.*2020/);setLanguage('hy');
  assert.equal(educationInput(input,options).startDate,'2020');
  assert.throws(()=>educationInput({...input,universityId:'missing'},options));
  assert.throws(()=>educationInput({...input,startDate:'2020-02',endDate:'2020-01'},options));

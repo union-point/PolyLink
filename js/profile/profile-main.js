@@ -6,6 +6,7 @@ import { initializeKeyboardNavigation } from './profile-keyboard.js';
 import { profiles } from '../services/index.js';
 import { start, bootstrap, stateMessage } from '../shared/ui.js';
 import { safeUrl } from '../shared/content.js';
+import { bindText } from '../i18n/runtime.js';
 
 const chooser = new Modal();
 start(async () => {
@@ -24,9 +25,9 @@ start(async () => {
   educationSection.querySelector('.fa-plus').onclick = showAddEducationModal;
   const editor = new InlineEditor(); editor.onAdd = () => {
     const picker = document.createElement('div');picker.className='profile-section-picker';
-    const choices = [ ['Կրթություն', showAddEducationModal], ['Հավաստագիր', showAddLicenseModal], ['Հայտարարություն', showAddAnnouncementModal] ];
-    choices.forEach(([name, action]) => { const button = document.createElement('button'); button.className = 'profile-section-choice'; button.textContent = name; button.onclick = () => { chooser.close(); action(); }; picker.appendChild(button); });
-    chooser.create('Ավելացնել բաժին', picker, null, {description:'Ընտրեք բաժինը, որը ցանկանում եք ավելացնել։'});
+    const choices = [ ['profile.education', showAddEducationModal], ['profile.certificate', showAddLicenseModal], ['profile.announcement', showAddAnnouncementModal] ];
+    choices.forEach(([key, action]) => { const button = document.createElement('button'); button.className = 'profile-section-choice'; bindText(button, key); button.onclick = () => { chooser.close(); action(); }; picker.appendChild(button); });
+    chooser.create('profile.addSection', picker, null, {description:'profile.chooseSection'});
   };
   const licenses = document.querySelector('.licenses-section');
   licenses.querySelectorAll('.item-entry').forEach(entry => entry.remove());

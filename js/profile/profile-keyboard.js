@@ -1,13 +1,15 @@
+import { bindText, bindAttribute } from '../i18n/runtime.js';
+
 export function initializeKeyboardNavigation(editor) {
   const main = document.querySelector('.main-content'); main.id = 'main-content'; main.tabIndex = -1;
   if (!document.querySelector('.skip-link')) {
-    const skip = document.createElement('a'); skip.className = 'skip-link'; skip.href = '#main-content'; skip.textContent = 'Անցնել հիմնական բովանդակությանը';
+    const skip = document.createElement('a'); skip.className = 'skip-link'; skip.href = '#main-content'; bindText(skip, 'profile.skipContent');
     skip.style.cssText = 'position:absolute;left:16px;top:-60px;z-index:10000;padding:12px;background:white;color:#17339c';
     skip.onfocus = () => { skip.style.top = '8px'; }; skip.onblur = () => { skip.style.top = '-60px'; }; document.body.prepend(skip);
   }
   document.querySelectorAll('.edit-icon,.banner-edit-icon,.profile-photo-area > .profile-photo').forEach(element => {
     element.tabIndex = 0; element.setAttribute('role', 'button');
-    if (!element.hasAttribute('aria-label')) element.setAttribute('aria-label', element.classList.contains('fa-plus') ? 'Ավելացնել' : element.classList.contains('banner-edit-icon') ? 'Փոխել բանների նկարը' : element.classList.contains('edit-icon') ? 'Փոփոխել' : 'Փոխել պրոֆիլի նկարը');
+    if (!element.hasAttribute('aria-label')) bindAttribute(element, 'aria-label', element.classList.contains('fa-plus') ? 'profile.add' : element.classList.contains('banner-edit-icon') ? 'profile.changeCover' : element.classList.contains('edit-icon') ? 'profile.edit' : 'profile.changePhoto');
   });
   document.addEventListener('keydown', event => {
     const modal = document.querySelector('.modal-overlay');

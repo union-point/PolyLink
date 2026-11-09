@@ -1,3 +1,5 @@
+import { bindAttribute } from '../i18n/runtime.js';
+
 // ============================================
 // FORM VALIDATION MODULE
 // ============================================
@@ -37,7 +39,7 @@ function validateInput(input) {
 
     // Check if required field is empty
     if (isRequired && !value) {
-        showError(input, 'Այս դաշտը պարտադիր է');
+        showError(input, 'profile.validation.required');
         return false;
     }
 
@@ -71,17 +73,17 @@ function validateText(input, value) {
     const rules = validationRules.text;
 
     if (value.length < rules.minLength) {
-        showError(input, `Նվազագույնը ${rules.minLength} նիշ`);
+        showError(input, 'profile.validation.minLength', {count:rules.minLength});
         return false;
     }
 
     if (value.length > rules.maxLength) {
-        showError(input, `Առավելագույնը ${rules.maxLength} նիշ`);
+        showError(input, 'profile.validation.maxLength', {count:rules.maxLength});
         return false;
     }
 
     if (!rules.pattern.test(value)) {
-        showError(input, 'Անթույլատրելի նիշեր');
+        showError(input, 'profile.validation.characters');
         return false;
     }
 
@@ -96,7 +98,7 @@ function validateText(input, value) {
  */
 function validateEmail(input, value) {
     if (!validationRules.email.pattern.test(value)) {
-        showError(input, 'Անվավер էլ․ հասցե');
+        showError(input, 'profile.validation.email');
         return false;
     }
     return true;
@@ -110,7 +112,7 @@ function validateEmail(input, value) {
  */
 function validateUrl(input, value) {
     if (!validationRules.url.pattern.test(value)) {
-        showError(input, 'Անվավեր URL');
+        showError(input, 'profile.validation.url');
         return false;
     }
     return true;
@@ -124,7 +126,7 @@ function validateUrl(input, value) {
  */
 function validateMonth(input, value) {
     if (!validationRules.month.pattern.test(value)) {
-        showError(input, 'Անվավեր ամսաթիվ');
+        showError(input, 'profile.validation.date');
         return false;
     }
     return true;
@@ -143,17 +145,17 @@ function validateContentEditable(element) {
     clearError(element);
 
     if (element.hasAttribute('data-required') && !value) {
-        showError(element, 'Այս դաշտը պարտադիր է');
+        showError(element, 'profile.validation.required');
         return false;
     }
 
     if (value && value.length < minLength) {
-        showError(element, `Նվազագույնը ${minLength} նիշ`);
+        showError(element, 'profile.validation.minLength', {count:minLength});
         return false;
     }
 
     if (value && value.length > maxLength) {
-        showError(element, `Առավելագույնը ${maxLength} նիշ`);
+        showError(element, 'profile.validation.maxLength', {count:maxLength});
         return false;
     }
 
@@ -192,13 +194,13 @@ function validateForm(form) {
  * @param {HTMLElement} element - Input element
  * @param {string} message - Error message
  */
-function showError(element, message) {
+function showError(element, messageKey, params = {}) {
     element.classList.add('input-error');
     element.style.borderColor = '#e74c3c';
     element.style.borderWidth = '2px';
 
     // Add error message as title for accessibility
-    element.setAttribute('title', message);
+    bindAttribute(element, 'title', messageKey, params);
     element.setAttribute('aria-invalid', 'true');
 }
 
@@ -211,6 +213,7 @@ function clearError(element) {
     element.style.borderColor = '';
     element.style.borderWidth = '';
     element.removeAttribute('title');
+    element.removeAttribute('data-i18n-title');
     element.removeAttribute('aria-invalid');
 }
 

@@ -1,5 +1,9 @@
 import { DataError } from '../data/errors.js';
-const invalid = field => { throw new DataError('VALIDATION', 'Խնդրում ենք ստուգել լրացված դաշտերը։', { [field]: 'Անվավեր արժեք' }); };
+import { t, formatMonth } from '../i18n/runtime.js';
+const invalid = field => {
+  const error = new DataError('VALIDATION', t('profile.invalidFields'), { [field]: t('profile.invalidValue') });
+  error.messageKey = 'profile.invalidFields'; error.fieldErrorKeys = { [field]: 'profile.invalidValue' }; throw error;
+};
 export function profileUpdate(data) {
   if (Object.keys(data).some(key => !['jobTitle','description'].includes(key))) invalid('profile');
   return Object.fromEntries([['jobTitle',150],['description',2000]].map(([key,max]) => {
@@ -36,13 +40,10 @@ export function educationLabels(record,options) {
   return value;
 }
 export function profileDate(value) {
-  if(!value)return 'Նշված չէ';
-  if(/^\d{4}$/.test(value))return value;
-  const [year,month]=value.split('-').map(Number);
-  const months=['հունվ.','փետր.','մարտ.','ապր.','մայ.','հունիս','հուլ.','օգ.','սեպտ.','հոկտ.','նոյ.','դեկ.'];
-  return `${months[month-1]} ${year} թ.`;
+  if(!value)return t('profile.notSpecified');
+  return formatMonth(value.slice(0,7));
 }
-export function educationRange(record) { return `${profileDate(record.startDate)} – ${record.isOngoing?'Շարունակվում է':profileDate(record.endDate)}`; }
+export function educationRange(record) { return `${profileDate(record.startDate)} – ${record.isOngoing?t('profile.ongoing'):profileDate(record.endDate)}`; }
 export function normalizeEducationOptions(value) {
   const out={};for(const key of ['universities','degrees','institutes','specializations']){
     if(!Array.isArray(value?.[key]))throw new DataError('CONTRACT','Invalid education options.');
