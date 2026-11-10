@@ -1,6 +1,6 @@
 # PolyLink
 
-A university networking application for graduates and lecturers, built with Java 25, Spring Boot and vanilla JavaScript. It supports registry-based enrollment, encrypted direct/group messaging, a career forum, announcements with comments, account settings and email-based recovery. Encryption-key setup is automatic.
+A university networking application for graduates and lecturers, built with Java 25, Spring Boot and vanilla JavaScript. It supports registry-based enrollment, encrypted direct/group messaging, a career forum, announcements with comments, account settings and email-based recovery. Encryption-key setup is automatic. The interface supports Armenian and English; user-generated content stays in its original language.
 
 General profile editing APIs remain unavailable in HTTP mode. Messenger, forum, announcement and comment APIs are enabled by default; see the [posts implementation and rollout procedure](docs/posts_implementation.md). See the [documentation index](docs/README.md) for current capabilities and limitations.
 
@@ -48,7 +48,7 @@ Back up your existing database, stop any old backend, and set `MIGRATION_DB_USER
 ./backend/mvnw -f backend/pom.xml compile exec:java -Dexec.mainClass=am.polylink.database.SchemaCommand -Dexec.args=upgrade
 ```
 
-For an already-created **empty** database, use `-Dexec.args=fresh` instead. An existing database must pass the baseline guard; do not force it or delete tables. This applies/validates migrations through V21. If historical forum topics/replies exist, first stop at V12 and complete the [reviewed category/timezone backfill](docs/forum_implementation.md#existing-database-upgrade); V13 refuses unreviewed data. Historical announcements/comments also require stopping at V18 for the [reviewed timestamp backfill](docs/posts_implementation.md#existing-database-upgrade-and-historical-review); V19 refuses unreviewed rows. V20 then removes the four obsolete source date columns and the completed posts review journal. V21 removes unsupported post types and requires unique codes in both post reference tables; use the matching backend. Application startup never migrates a database. See [schema details](docs/messenger/schema-and-migrations.md).
+For an already-created **empty** database, use `-Dexec.args=fresh` instead. An existing database must pass the baseline guard; do not force it or delete tables. This applies/validates migrations through V23. If historical forum topics/replies exist, first stop at V12 and complete the [reviewed category/timezone backfill](docs/forum_implementation.md#existing-database-upgrade); V13 refuses unreviewed data. Historical announcements/comments also require stopping at V18 for the [reviewed timestamp backfill](docs/posts_implementation.md#existing-database-upgrade-and-historical-review); V19 refuses unreviewed rows. V20 then removes the four obsolete source date columns and the completed posts review journal. V21 removes unsupported post types and requires unique codes in both post reference tables; use the matching backend. Application startup never migrates a database. See [schema details](docs/messenger/schema-and-migrations.md).
 
 ### 4. Check registry eligibility
 
