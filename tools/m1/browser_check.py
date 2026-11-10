@@ -44,6 +44,8 @@ def run(root,env,admin_sql,bao_request,root_token,messenger=False,continuity=Fal
                     if backend.poll() is not None:raise RuntimeError('M1 browser backend failed: '+logpath.read_text()[-4000:])
                     if i==149:raise RuntimeError('M1 browser backend readiness timeout')
                     time.sleep(.1)
+            if groups and not groups_only:
+                subprocess.run(['node',str(root/'tools/m1/i18n-ui.mjs')],cwd=root,env=child,check=True)
             if profile:
                 subprocess.run(['node',str(root/'tools/m1/profile-ui.mjs')],cwd=root,env=child,check=True)
                 subprocess.run(['node',str(root/'tools/m1/profile-ui.mjs'),'--mock'],cwd=root,env=child,check=True)

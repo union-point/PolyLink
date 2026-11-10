@@ -1,0 +1,149 @@
+// Run against a static server: M1_FRONTEND=http://localhost:8001 node tools/m1/i18n-ui.mjs
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { isolateDecorativeAssets } from './browser-assets.mjs';
+
+const origin = process.env.M1_FRONTEND || 'http://localhost:8001';
+const browser = await chromium.launch({ headless: true, executablePath: process.env.M1_CHROMIUM || undefined });
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await isolateDecorativeAssets(context);
+await context.route('**/js/config.js', async route => {
+  const response = await route.fetch();
+  await route.fulfill({ response, body: (await response.text()).replace(/dataMode:\s*['"]http['"]/, "dataMode: 'mock'"), contentType: 'application/javascript' });
+});
+const page = await context.newPage(), errors = [];
+page.on('pageerror', error => errors.push(error.message));
+async function ready(target = page) {
+  await target.locator('[data-language-switcher]').waitFor();
+  await target.waitForFunction(() => !document.querySelector('body > [inert]'));
+}
+async function switchTo(language, target = page) {
+  await target.locator('[data-language-switcher]').selectOption(language);
+  await target.waitForFunction(value => document.documentElement.lang === value, language);
+}
+async function validateBindings(target = page) {
+  assert.deepEqual(await target.evaluate(async () => {
+    const { catalogs } = await import('/js/i18n/runtime.js');
+    return [...document.querySelectorAll('*')].flatMap(element => [...element.attributes]
+      .filter(attribute => ['data-i18n','data-i18n-placeholder','data-i18n-title','data-i18n-aria-label','data-i18n-alt','data-i18n-data-placeholder'].includes(attribute.name))
+      .map(attribute => attribute.value).filter(key => !catalogs.en[key]));
+  }), [], 'Every authored binding has an English translation');
+}
+try {
+  // All ten member pages, then six public authentication pages. Enrollment has its own restricted session.
+  const memberPages = ['profile.html','user.html?id=2','search.html','settings.html','message.html?room=room-2',
+    'events.html','post.html?id=1','forum.html','new-topic.html','topic.html?id=topic-1'];
+  const authPages = ['login.html','register.html','forgot.html','verify-code.html','reset-password.html','2fa-verify.html'];
+  for (const path of [...memberPages, ...authPages]) {
+    await page.goto(`${origin}/${path}`); await ready();
+    await switchTo('hy');
+    const draft = page.locator('input[type=search]:enabled, input[type=text]:enabled:not([readonly]), textarea:enabled').filter({ visible: true }).first();
+    const hasDraft = await draft.count();
+    if (hasDraft) await draft.fill('Unchanged draft Հայերեն');
+    const before = hasDraft ? await draft.inputValue() : null;
+    await switchTo('en'); await validateBindings();
+    if (hasDraft) assert.equal(await draft.inputValue(), before, `${path}: retain input`);
+    assert.equal(await page.locator('[data-setting=language] option[value=ru]').count(), 0);
+    await switchTo('hy');
+  }
+  await page.goto(`${origin}/settings.html`); await ready();
+  assert.equal(await page.evaluate(async () => {
+    const { transaction } = await import('/js/data/mock/store.js');
+    await transaction(state => { state.settings[state.sessionUserId].language='ru'; state.users[0].description='Unchanged Հայերեն content'; },{write:true});
+    const { settings } = await import('/js/services/index.js');
+    const result = await settings.get();
+    const content = await transaction(state => state.users[0].description);
+    return result.language === 'hy' && content === 'Unchanged Հայերեն content';
+  }), true, 'Legacy mock language conversion retains user content');
+  await switchTo('hy');
+  const peer = await context.newPage();
+  await peer.goto(`${origin}/settings.html`); await ready(peer);
+  await peer.locator('#edit-email-btn').click();
+  await peer.locator('#new-email').fill('retained@polytechnic.am');
+  await switchTo('en');
+  await peer.waitForFunction(() => document.documentElement.lang === 'en');
+  assert.equal(await peer.locator('#new-email').inputValue(),'retained@polytechnic.am');
+  assert.equal(await peer.locator('[data-setting=language]').inputValue(),'en');
+  await peer.close();
+  await switchTo('hy');
+  await page.evaluate(async () => {
+    const {settings} = await import('/js/services/index.js');
+    window.restoreSettingsUpdate=settings.update;
+    settings.update=async()=>{throw new Error('offline');};
+  });
+  await page.locator('[data-language-switcher]').selectOption('en');
+  await page.locator('[data-language-status]').waitFor({state:'visible'});
+  assert.equal(await page.locator('html').getAttribute('lang'),'hy');
+  assert.equal(await page.locator('[data-setting=language]').inputValue(),'hy');
+  await page.evaluate(async()=>{const {settings}=await import('/js/services/index.js');settings.update=window.restoreSettingsUpdate;});
+  await page.goto(`${origin}/register.html`); await ready(); await switchTo('en');
+  assert.equal(await page.evaluate(async () => {
+    const { auth } = await import('/js/services/index.js');
+    await auth.register({ firstName:'Demo',lastName:'Graduate',email:'new.graduate@polytechnic.am',password:'DemoPass123!',language:'en' });
+    const {transaction}=await import('/js/data/mock/store.js');
+    return transaction(state=>state.settings[state.enrollmentUserId].language);
+  }), 'en', 'Registration initializes the selected account language');
+  await page.goto(`${origin}/profile_info.html`); await ready();
+  // Keep a known enabled form field and the underlying official option value across switching.
+  const enrollmentInput = page.locator('#profile-info-form input:not([type]):enabled:not([readonly])').first();
+  const enrollmentBefore = await enrollmentInput.inputValue();
+  await switchTo('hy'); await switchTo('en'); await validateBindings();
+  assert.equal(await enrollmentInput.inputValue(), enrollmentBefore);
+
+  // Independent fixture makes preference races deterministic without network or clock delays.
+  const fixture = await context.newPage();
+  await fixture.route(`${origin}/i18n-fixture`, route => route.fulfill({ contentType:'text/html', body:'<!doctype html><html lang="hy"><body><p id="status"></p></body></html>' }));
+  await fixture.goto(`${origin}/i18n-fixture`);
+  assert.equal(await fixture.evaluate(async () => {
+    const { settings } = await import('/js/services/index.js');
+    const locale = await import('/js/i18n/runtime.js');
+    const preferences = await import('/js/i18n/preferences.js');
+    preferences.mountLanguageSwitcher();
+    let resolve;
+    settings.get = () => new Promise(done => { resolve = done; });
+    const pending = preferences.initializeAccountLanguage({id:'race'});
+    window.dispatchEvent(new StorageEvent('storage',{key:'polylink.language.account.race',newValue:'en'}));
+    resolve({language:'hy'}); await pending;
+    return locale.getLanguage();
+  }), 'en', 'An old GET must not overwrite a newer preference from another tab');
+  assert.deepEqual(await fixture.evaluate(async () => {
+    const { settings } = await import('/js/services/index.js');
+    const locale = await import('/js/i18n/runtime.js');
+    const preferences = await import('/js/i18n/preferences.js');
+    settings.get = async () => ({language:'hy'}); await preferences.initializeAccountLanguage({id:'failure'});
+    settings.update = async () => { throw new Error('offline'); };
+    try { await preferences.changeLanguage('en'); } catch {}
+    return [locale.getLanguage(),localStorage.getItem('polylink.language.account.failure')];
+  }), ['hy','hy'], 'Failed saves retain both active and cached language');
+  await fixture.evaluate(async () => {
+    const { confirmAction } = await import('/js/shared/ui.js');
+    const parent = document.createElement('dialog'); parent.id='parent'; parent.innerHTML='<input value="retained">';
+    document.body.append(parent); parent.showModal();
+    confirmAction({messageKey:'common.confirmAction'}).then(value=>{window.confirmationResult=value;});
+  });
+  await fixture.locator('[data-confirm-no]').waitFor(); await fixture.keyboard.press('Escape');
+  assert.deepEqual(await fixture.evaluate(() => [window.confirmationResult,document.querySelector('#parent').open,document.querySelector('#parent input').value]), [false,true,'retained']);
+  await fixture.close();
+
+  // Browser choice must survive excluded Armenian documents without falsely labelling their language.
+  await page.goto(`${origin}/login.html`); await ready(); await switchTo('en');
+  for (const path of ['help.html','terms.html','privacy.html']) {
+    await page.goto(`${origin}/${path}`);
+    await page.waitForFunction(() => document.documentElement.lang === 'hy');
+    assert.equal(await page.locator('[data-language-switcher]').count(), 0);
+  }
+  await page.goto(`${origin}/login.html`); await ready();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+
+  const blocked = await browser.newContext({viewport:{width:390,height:844}});
+  await isolateDecorativeAssets(blocked);
+  await blocked.addInitScript(() => { Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage denied');}}); });
+  const noStorage = await blocked.newPage();
+  await noStorage.goto(`${origin}/login.html`); await ready(noStorage); await switchTo('en',noStorage);
+  await noStorage.locator('#email').fill('retained@polytechnic.am'); await switchTo('hy',noStorage);
+  assert.equal(await noStorage.locator('#email').inputValue(),'retained@polytechnic.am');
+  assert.equal(await noStorage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await blocked.close();
+  assert.deepEqual(errors, []);
+  console.log('Localization browser acceptance passed: 17 pages, draft retention, complete bindings, cross-tab synchronization, legacy mock conversion, registration inheritance, stale preference race, failed save, nested confirmation, excluded pages, and blocked storage.');
+} finally { await context.close(); await browser.close(); }

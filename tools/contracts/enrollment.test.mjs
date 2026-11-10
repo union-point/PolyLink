@@ -23,7 +23,7 @@ test('pending password login returns enrollment without key setup or application
 test('registration returns restricted enrollment without retaining a password for later navigation',async()=>{
   const requests=[];const api={request:async request=>{requests.push(request);assert.equal(request.url,'/auth/register');return {status:'enrollment'};},setToken:()=>{}};
   const client=createIdentityClient(api);
-  try{assert.equal((await client.register({email:'new@polytechnic.am',password:'New password!4',firstName:'New',lastName:'Applicant',role:'graduate'})).status,'enrollment');assert.equal(requests.length,1);assert.equal(requests[0].data.password,undefined);assert.equal(client.isUnlocked(),false);}finally{client.close();}
+  try{assert.equal((await client.register({email:'new@polytechnic.am',password:'New password!4',firstName:'New',lastName:'Applicant',role:'graduate',language:'en'})).status,'enrollment');assert.equal(requests.length,1);assert.equal(requests[0].data.password,undefined);assert.equal(requests[0].data.language,'en');assert.equal(client.isUnlocked(),false);}finally{client.close();}
 });
 test('pending recovery only writes enrollment credentials and does not invoke vault recovery',async()=>{
   const requests=[];const client=createRecoveryClient({request:async request=>{requests.push(request);if(request.url==='/auth/recovery/status')return {state:'ENROLLMENT',email:'pending@polytechnic.am'};assert.equal(request.url,'/auth/enrollment/password');return {status:'enrollment'};}},{finish:()=>assert.fail('Pending recovery cannot log into the application')});
