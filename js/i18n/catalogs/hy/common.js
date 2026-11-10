@@ -119,5 +119,15 @@ export default {
   "calendar.dayAgo": {
     "one": "{count} օր առաջ",
     "other": "{count} օր առաջ"
-  }
+  },
+  "errors.requiredMax": "Պարտադիր դաշտ (առավելագույնը {max} նիշ)",
+  "errors.passwordRequired": "Մուտքագրեք գաղտնաբառ՝ առավելագույնը 128 նիշ։",
+  "errors.passwordWeak": "Թույլ գաղտնաբառ",
+  "errors.dateInvalid": "Անվավեր ամսաթիվ։",
+  "errors.monthFormat": "Օգտագործեք ՏՏՏՏ-ԱԱ ձևաչափը",
+  "errors.endBeforeStart": "Ավարտը չի կարող լինել սկզբից առաջ։",
+  "errors.checkPeriod": "Ստուգեք ժամանակահատվածը",
+  "errors.invalidField": "Անվավեր դաշտ։",
+  "errors.credentialLink": "Անվավեր հավաստագրի հղում։",
+  "errors.imageFormat": "Ընտրեք PNG, JPEG, WebP կամ GIF պատկեր (առավելագույնը 5 ՄԲ)։"
 };

@@ -119,5 +119,15 @@ export default {
   "calendar.dayAgo": {
     "one": "{count} day ago",
     "other": "{count} days ago"
-  }
+  },
+  "errors.requiredMax": "Required field (up to {max} characters)",
+  "errors.passwordRequired": "Enter a password of up to 128 characters.",
+  "errors.passwordWeak": "Weak password",
+  "errors.dateInvalid": "Invalid date.",
+  "errors.monthFormat": "Use YYYY-MM format",
+  "errors.endBeforeStart": "The end date cannot precede the start date.",
+  "errors.checkPeriod": "Check the date range",
+  "errors.invalidField": "Invalid field.",
+  "errors.credentialLink": "Enter a valid certificate link.",
+  "errors.imageFormat": "Choose a PNG, JPEG, WebP or GIF image up to 5 MB."
 };
