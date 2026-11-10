@@ -91,5 +91,9 @@ export default {
   "posts.commentsAccessible": {
     "one": "{count} մեկնաբանություն",
     "other": "{count} մեկնաբանություն"
-  }
+  },
+  "posts.detailTitle": "Հայտարարություն | PolyLink",
+  "posts.detailMemberTitle": "{title} | PolyLink",
+  "posts.unavailable": "Հայտարարությունը հասանելի չէ։",
+  "posts.allAnnouncements": "Բոլոր հայտարարությունները"
 };

@@ -91,5 +91,9 @@ export default {
   "posts.commentsAccessible": {
     "one": "{count} comment",
     "other": "{count} comments"
-  }
+  },
+  "posts.detailTitle": "Announcement | PolyLink",
+  "posts.detailMemberTitle": "{title} | PolyLink",
+  "posts.unavailable": "This announcement is unavailable.",
+  "posts.allAnnouncements": "All announcements"
 };
