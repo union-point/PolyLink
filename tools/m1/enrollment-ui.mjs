@@ -11,6 +11,11 @@ async function code(email){
     await new Promise(resolve=>setTimeout(resolve,100));
   }throw new Error('Enrollment code was not delivered');
 }
+async function choose(page, id) {
+  const trigger=page.locator(`#${id}-trigger`);
+  if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();
+  await page.locator(`#${id}-option-1`).click();
+}
 try{
   for(const [index,role] of [[1,'graduate'],[2,'lecturer']]){
     const context=await browser.newContext({viewport:{width:390,height:844}});await isolateDecorativeAssets(context);
@@ -25,9 +30,9 @@ try{
     await page.locator(`[name=role][value=${role}]`).check();assert.equal(await page.locator('#firstName,#lastName').count(),0);
     assert.equal(await page.locator('#instituteId').getAttribute('required'), '');
     await page.locator('#save-profile').click();await page.locator('#instituteId[aria-invalid=true]').waitFor();
-    await page.locator('#instituteId-trigger').click();await page.locator('#instituteId-option-1').click();
-    if(role==='graduate') {await page.locator('#diplomaNumber').fill(email+'-wrong');await page.locator('#specializationId-trigger').click();await page.locator('#specializationId-option-1').click();await page.locator('#startYear').fill('2021');await page.locator('#endYear').fill('2025');}
-    else {await page.locator('#departmentId-trigger').click();await page.locator('#departmentId-option-1').click();await page.locator('#professionId-trigger').click();await page.locator('#professionId-option-1').click();}
+    await choose(page,'instituteId');
+    if(role==='graduate') {await page.locator('#diplomaNumber').fill(email+'-wrong');await choose(page,'specializationId');await page.locator('#startYear').fill('2021');await page.locator('#endYear').fill('2025');}
+    else {await choose(page,'departmentId');await choose(page,'professionId');}
     if(role==='graduate') {
       await page.locator('#submit-profile').click();await page.getByText('Գրանցամատյանում համապատասխան տվյալներ չեն գտնվել։ Ստուգեք տվյալները կամ դիմեք համալսարանին։',{exact:true}).waitFor();
       assert.equal(await page.locator('#diplomaNumber').inputValue(),email+'-wrong');await page.locator('#diplomaNumber').fill(email);
