@@ -14,7 +14,7 @@ export const getLanguage = () => language;
 export const getLocale = () => language === 'en' ? 'en-US' : 'hy-AM';
 export function t(key, params = {}, locale = language) {
   let entry = catalogs[normalizeLanguage(locale)][key] ?? hy[key];
-  if (entry && typeof entry === 'object') entry = entry[new Intl.PluralRules(locale).select(Number(params.count))] ?? entry.other;
+  if (entry && typeof entry === 'object') { const category = locale === 'hy' && !Intl.PluralRules.supportedLocalesOf(['hy']).length ? (Math.trunc(Number(params.count)) >= 0 && Math.trunc(Number(params.count)) <= 1 ? 'one' : 'other') : new Intl.PluralRules(locale).select(Number(params.count)); entry = entry[category] ?? entry.other; }
   if (typeof entry !== 'string') return key;
   return entry.replace(/\{([a-zA-Z]\w*)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match);
 }
@@ -31,14 +31,21 @@ export function setLanguage(value, { persist = true } = {}) {
   if (changed) for (const listener of listeners) listener(language);
 }
 const validDate = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? null : date; };
-export function formatDateTime(value) { const date = validDate(value); return date ? new Intl.DateTimeFormat(getLocale(), { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date) : ''; }
+export function formatDateTime(value) { const date = validDate(value); if (!date) return ''; if (language === 'hy' && !Intl.DateTimeFormat.supportedLocalesOf(['hy-AM']).length) { const month=formatMonthName(date.getMonth()); return `${date.getDate()} ${month[0].toUpperCase()+month.slice(1)} ${date.getFullYear()}, ${formatTime(value)}`; } return date ? new Intl.DateTimeFormat(getLocale(), { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date) : ''; }
 export function formatTime(value) { const date = validDate(value); return date ? new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date) : ''; }
 export function formatNumber(value) { try { return new Intl.NumberFormat(getLocale()).format(typeof value === 'string' && /^\d+$/.test(value) ? BigInt(value) : value); } catch { return String(value); } }
+const monthKeys = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+export function formatMonthName(month, width = 'long') {
+  if (!Number.isInteger(month) || month < 0 || month > 11) return '';
+  if (!Intl.DateTimeFormat.supportedLocalesOf([getLocale()]).length) return t(`calendar.${monthKeys[month]}${width === 'short' ? 'Short' : ''}`);
+  return new Intl.DateTimeFormat(getLocale(), {month:width,timeZone:'UTC'}).format(new Date(Date.UTC(2020,month,1)));
+}
 export function formatMonth(value) {
   if (!value) return t('common.present');
   if (!/^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/.test(value)) return '';
   if (value.length === 4) return value;
   const [year, month] = value.split('-').map(Number);
+  if (language === 'hy' && !Intl.DateTimeFormat.supportedLocalesOf(['hy-AM']).length) return `${formatMonthName(month-1,'short')} ${year} թ.`;
   const date = new Date(0); date.setUTCFullYear(year, month - 1, 1);
   return new Intl.DateTimeFormat(getLocale(), { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(date);
 }
@@ -47,10 +54,11 @@ export function formatRelativeTime(value) {
   const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
   if (!minutes) return t('common.justNow');
   const [count, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 1440 ? [Math.floor(minutes / 60), 'hour'] : [Math.floor(minutes / 1440), 'day'];
+  if (!Intl.RelativeTimeFormat.supportedLocalesOf([getLocale()]).length) return t(`calendar.${unit}Ago`,{count:formatNumber(count)});
   return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'always' }).format(-count, unit);
 }
 const formatters = { date: formatDateTime, time: formatTime, month: formatMonth, relative: formatRelativeTime, number: formatNumber };
-const markerSelector = '[data-i18n],[data-i18n-format],[data-i18n-placeholder],[data-i18n-title],[data-i18n-aria-label],[data-i18n-alt]';
+const markerSelector = '[data-i18n],[data-i18n-format],[data-i18n-placeholder],[data-i18n-title],[data-i18n-aria-label],[data-i18n-alt],[data-i18n-data-placeholder]';
 const paramsFor = element => { try { return JSON.parse(element.getAttribute('data-i18n-params') || '{}'); } catch { return {}; } };
 function translateElement(element) {
   // Only explicitly authored bindings are eligible. Content/editor subtrees are opaque.
@@ -59,7 +67,7 @@ function translateElement(element) {
   const formatter = formatters[element.getAttribute('data-i18n-format')];
   const value = formatter ? formatter(element.getAttribute('data-i18n-value')) : key ? t(key, params) : null;
   if (value !== null && !element.matches('[data-i18n-content], [contenteditable="true"]') && element.textContent !== value) element.textContent = value;
-  for (const attribute of ['placeholder', 'title', 'aria-label', 'alt']) {
+  for (const attribute of ['placeholder', 'title', 'aria-label', 'alt', 'data-placeholder']) {
     const attributeKey = element.getAttribute(`data-i18n-${attribute}`);
     if (attributeKey) { const text = t(attributeKey, params); if (element.getAttribute(attribute) !== text) element.setAttribute(attribute, text); }
   }
@@ -81,7 +89,7 @@ export function bindMessage(element, value, attribute) {
   return element;
 }
 export function bindAttribute(element, attribute, key, params = {}) {
-  if (!['placeholder', 'title', 'aria-label', 'alt'].includes(attribute)) throw new Error('Unsupported localized attribute');
+  if (!['placeholder', 'title', 'aria-label', 'alt', 'data-placeholder'].includes(attribute)) throw new Error('Unsupported localized attribute');
   element.setAttribute(`data-i18n-${attribute}`, key); element.setAttribute('data-i18n-params', JSON.stringify(params)); translateElement(element); return element;
 }
 export function bindFormat(element, format, value) {
@@ -93,6 +101,7 @@ export function htmlText(key, params = {}) { return `<span data-i18n="${escape(k
 export function htmlFormat(format, value) { return `<span data-i18n-format="${escape(format)}" data-i18n-value="${escape(value ?? '')}">${escape(formatters[format](value))}</span>`; }
 export function initializeLocalization() {
   if (typeof document === 'undefined') return;
+  if (typeof location !== 'undefined' && ['help.html', 'terms.html', 'privacy.html', 'dev-tools.html'].includes(location.pathname.split('/').pop())) { setLanguage('hy', { persist: false }); return; }
   setLanguage(language, { persist: false });
   if (observer || typeof MutationObserver === 'undefined') return;
   observer = new MutationObserver(records => {
@@ -101,5 +110,5 @@ export function initializeLocalization() {
       else for (const node of record.addedNodes) if (node.nodeType === 1) translate(node);
     }
   });
-  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-i18n', 'data-i18n-params', 'data-i18n-value', 'data-i18n-format', 'data-i18n-placeholder', 'data-i18n-title', 'data-i18n-aria-label', 'data-i18n-alt'] });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-i18n', 'data-i18n-params', 'data-i18n-value', 'data-i18n-format', 'data-i18n-placeholder', 'data-i18n-title', 'data-i18n-aria-label', 'data-i18n-alt', 'data-i18n-data-placeholder'] });
 }

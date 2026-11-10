@@ -1,4 +1,4 @@
-import { initializeLocalization, t, bindText, bindAttribute, bindMessage, clearTextBinding, formatDateTime, formatMonth, formatRelativeTime, formatTime } from '../i18n/runtime.js';
+import { initializeLocalization, t, bindText, bindAttribute, bindMessage, clearTextBinding, formatDateTime, formatMonth, formatRelativeTime, formatTime, readStored, writeStored } from '../i18n/runtime.js';
 import { initializeAccountLanguage, mountLanguageSwitcher } from '../i18n/preferences.js';
 import { authMessage, errorDescriptor, isAuthPage, validateAuthForm } from './auth-messages.js';
 import { auth } from '../services/index.js';
@@ -10,7 +10,7 @@ export function applyTheme(theme) {
   if (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) root.classList.add('theme-dark');
 }
 export function initializeTheme() {
-  const preference = () => localStorage.getItem('theme') || 'light';
+  const preference = () => readStored('theme') || 'light';
   applyTheme(preference());
   const media = matchMedia('(prefers-color-scheme: dark)');
   const update = () => { if (preference() === 'auto') applyTheme('auto'); };
@@ -18,7 +18,7 @@ export function initializeTheme() {
   window.addEventListener('storage', event => { if (event.key === 'theme') applyTheme(preference()); });
   return () => media.removeEventListener('change', update);
 }
-export function setTheme(theme) { localStorage.setItem('theme', theme); applyTheme(theme); }
+export function setTheme(theme) { writeStored('theme', theme); applyTheme(theme); }
 
 export function errorRegion(container) {
   let region = container.querySelector('[data-status]');
@@ -78,16 +78,20 @@ export function confirmAction(message) {
   }
   return new Promise(resolve => {
     const previous = document.activeElement;
+    const previousParent = backdrop.parentNode, previousNext = backdrop.nextSibling;
+    const activeDialog = document.querySelector('dialog[open]');
+    if (activeDialog && !activeDialog.contains(backdrop)) activeDialog.append(backdrop);
     const yes = backdrop.querySelector('#confirm-yes,[data-confirm-yes]'), no = backdrop.querySelector('#confirm-no,[data-confirm-no]');
     bindMessage(backdrop.querySelector('#custom-confirm-message,[data-confirm-message]'), message);
     backdrop.style.zIndex = '2000';
     backdrop.style.display = 'flex';
     backdrop.classList.remove('hidden'); backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true');
     bindAttribute(backdrop, 'aria-label', 'common.confirmAction');
-    const finish = answer => { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; yes.onclick = no.onclick = null; backdrop.onkeydown = null; previous?.focus(); resolve(answer); };
+    const finish = answer => { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; yes.onclick = no.onclick = null; backdrop.onkeydown = null; if (previousParent && backdrop.parentNode !== previousParent) previousParent.insertBefore(backdrop, previousNext?.parentNode === previousParent ? previousNext : null); previous?.focus(); resolve(answer); };
+    bindText(yes, 'common.yes'); bindText(no, 'common.no');
     yes.onclick = () => finish(true); no.onclick = () => finish(false);
     backdrop.onkeydown = event => {
-      if (event.key === 'Escape') { event.stopPropagation(); finish(false); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
       if (event.key === 'Tab') { event.preventDefault(); (document.activeElement === yes ? no : yes).focus(); }
     };
     no.focus();
@@ -195,7 +199,7 @@ export function start(controller) {
     catch (error) {
       const container = document.querySelector('main') || document.querySelector('form') || document.body;
       showError(container, error);
-      const retry = document.createElement('button'); retry.className = 'primary-btn'; retry.textContent = 'Կրկին փորձել'; retry.onclick = () => location.reload(); container.appendChild(retry);
+      const retry = document.createElement('button'); retry.className = 'primary-btn'; bindText(retry, 'common.retry'); retry.onclick = () => location.reload(); container.appendChild(retry);
     }
     finally { loading.remove(); roots.forEach((element, index) => { element.inert = previous[index]; }); }
   };

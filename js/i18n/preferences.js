@@ -2,16 +2,16 @@ import { settings } from '../services/index.js';
 import { bindText, getLanguage, initializeLocalization, languageStorageKey, normalizeLanguage, onLanguageChange, readStored, setLanguage, supportedLanguages, writeStored } from './runtime.js';
 
 const accountKey = id => `polylink.language.account.${id}`;
-let accountId = null, generation = 0, saving = false, listening = false;
+let accountId = null, generation = 0, preferenceRevision = 0, saving = false, listening = false;
 export async function initializeAccountLanguage(user) {
-  const revision = ++generation;
+  const revision = ++generation, preference = ++preferenceRevision;
   accountId = user?.id ? String(user.id) : null;
   if (!accountId) return;
   const id = accountId, cached = readStored(accountKey(id));
   if (cached) setLanguage(normalizeLanguage(cached));
   try {
     const preferences = await settings.get();
-    if (revision !== generation || id !== accountId) return;
+    if (revision !== generation || preference !== preferenceRevision || id !== accountId) return;
     const language = normalizeLanguage(preferences.language);
     writeStored(accountKey(id), language); setLanguage(language);
   } catch { /* Keep this account's cache or the current browser choice; do not block login. */ }
@@ -20,12 +20,12 @@ export async function changeLanguage(value) {
   if (!supportedLanguages.includes(value)) throw new Error('Unsupported language');
   if (saving) return false;
   if (value === getLanguage()) return true;
-  const revision = generation, id = accountId;
+  const revision = generation, preference = ++preferenceRevision, id = accountId;
   saving = true; syncControls();
   try {
     if (id) {
       const result = await settings.update({ language: value });
-      if (revision !== generation || id !== accountId) return false;
+      if (revision !== generation || preference !== preferenceRevision || id !== accountId) return false;
       if (result.language !== value) throw new Error('Language preference was not saved');
       writeStored(accountKey(id), value);
     }
@@ -41,7 +41,7 @@ export function mountLanguageSwitcher() {
   if (!listening) {
     listening = true; onLanguageChange(syncControls);
     window.addEventListener('storage', event => {
-      if (accountId && event.key === accountKey(accountId)) setLanguage(normalizeLanguage(event.newValue));
+      if (accountId && event.key === accountKey(accountId)) { preferenceRevision++; setLanguage(normalizeLanguage(event.newValue)); }
       else if (!accountId && event.key === languageStorageKey) setLanguage(normalizeLanguage(event.newValue), { persist: false });
     });
   }
