@@ -26,3 +26,15 @@ body:has(.language-control-auth) { padding-block-start:70px; }
   body:has([data-language-control]):not(.messenger-page) .header .menu li a { padding:6px; font-size:14px; }
   body:has([data-language-control]):not(.messenger-page) > main.container { box-sizing:border-box; padding-inline:16px; width:100%; }
 }
+
+@media (max-width:1100px) {
+  body:has([data-language-control]):not(.messenger-page) .header .logo-container { order:0; }
+  body:has([data-language-control]):not(.messenger-page) .header .language-control { order:1; }
+  body:has([data-language-control]):not(.messenger-page) .header nav { order:2; flex:1 1 100%; width:100%; min-width:0; flex-wrap:nowrap; }
+  body:has([data-language-control]):not(.messenger-page) .header .menu { flex:1; min-width:0; flex-wrap:wrap; }
+  body:has([data-language-control]):not(.messenger-page) .header .dropdown-container { flex-shrink:0; }
+}
+@media (max-width:360px) {
+  body:has([data-language-control]):not(.messenger-page) .header .logo-img { width:48px; height:48px; margin-right:8px; }
+  body:has([data-language-control]):not(.messenger-page) .header .logo-text { font-size:22px; }
+}

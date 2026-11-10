@@ -14,8 +14,18 @@ await context.route('**/js/config.js', async route => {
 const page = await context.newPage(), errors = [];
 page.on('pageerror', error => errors.push(error.message));
 async function ready(target = page) {
-  await target.locator('[data-language-switcher]').waitFor();
+  try { await target.locator('[data-language-switcher]').waitFor(); }
+  catch (error) {
+    console.error('Localization startup failure', await target.evaluate(() => ({url:location.href,body:document.body.outerHTML.slice(0,1200)})));
+    throw error;
+  }
   await target.waitForFunction(() => !document.querySelector('body > [inert]'));
+  await target.evaluate(async () => {
+    await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(link => link.sheet ? Promise.resolve() : new Promise(resolve => {
+      link.addEventListener('load',resolve,{once:true}); link.addEventListener('error',resolve,{once:true});
+    })));
+    await document.fonts.ready;
+  });
 }
 async function switchTo(language, target = page) {
   await target.locator('[data-language-switcher]').selectOption(language);
@@ -56,6 +66,7 @@ try {
         const control=document.querySelector('[data-language-switcher]').getBoundingClientRect();
         return { header:header.bottom,content:body.getBoundingClientRect().top,width:innerWidth,scroll:document.documentElement.scrollWidth,controlLeft:control.left,controlRight:control.right };
       });
+      if (layout.scroll > layout.width+1) console.error('Overflow elements', await page.evaluate(() => [...document.querySelectorAll('body *')].filter(node=>node.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(node=>({tag:node.tagName,className:node.className,text:node.textContent.slice(0,60),bounds:node.getBoundingClientRect().toJSON()}))));
       assert(layout.content >= layout.header-1,`${path} ${width}: header clears page content ${JSON.stringify(layout)}`);
       assert(layout.scroll <= layout.width+1,`${path} ${width}: translated layout does not overflow ${JSON.stringify(layout)}`);
       assert(layout.controlLeft>=0 && layout.controlRight<=width,`${path} ${width}: language control stays reachable`);

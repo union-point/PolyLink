@@ -296,7 +296,7 @@ const operations = {
       if(key==='twoFactorEnabled'||!(key in defaults())||(key==='language'? !['hy','en'].includes(value):typeof value!=='boolean'))throw new DataError('VALIDATION','Անվավեր կարգավորում։');
     }
     for (const key of Object.keys(defaults())) if (key in data) {
-      if (key === 'language') { if (!['hy', 'en', 'ru'].includes(data.language)) throw new DataError('VALIDATION', 'Անվավեր լեզու։'); settings.language = data.language; }
+      if (key === 'language') { if (!['hy', 'en'].includes(data.language)) throw new DataError('VALIDATION', 'Անվավեր լեզու։'); settings.language = data.language; }
       else settings[key] = Boolean(data[key]);
     }
     return settings;
