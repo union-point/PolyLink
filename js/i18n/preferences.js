@@ -38,6 +38,9 @@ function syncControls() {
 }
 export function mountLanguageSwitcher() {
   initializeLocalization();
+  // Excluded documents retain Armenian even when other tabs change language.
+  const page = location.pathname.split('/').pop();
+  if (['help.html', 'terms.html', 'privacy.html', 'dev-tools.html'].includes(page)) return;
   if (!listening) {
     listening = true; onLanguageChange(syncControls);
     window.addEventListener('storage', event => {
@@ -45,9 +48,6 @@ export function mountLanguageSwitcher() {
       else if (!accountId && event.key === languageStorageKey) setLanguage(normalizeLanguage(event.newValue), { persist: false });
     });
   }
-  // Public information/developer pages deliberately keep their current language and shell.
-  const page = location.pathname.split('/').pop();
-  if (['help.html', 'terms.html', 'privacy.html', 'dev-tools.html'].includes(page)) return;
   if (!document.querySelector('link[data-language-style]')) { const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = './css/language.css'; style.dataset.languageStyle = ''; document.head.append(style); }
   if (!document.querySelector('[data-language-control]')) {
     const root = document.createElement('div'); root.dataset.languageControl = ''; root.className = 'language-control';

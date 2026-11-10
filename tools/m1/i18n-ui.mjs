@@ -158,6 +158,7 @@ try {
     await page.goto(`${origin}/${path}`);
     await page.waitForFunction(() => document.documentElement.lang === 'hy');
     assert.equal(await page.locator('[data-language-switcher]').count(), 0);
+    assert.equal(await page.evaluate(() => { window.dispatchEvent(new StorageEvent('storage',{key:'polylink.language',newValue:'en'})); return document.documentElement.lang; }), 'hy', 'Excluded documents ignore language updates from other tabs');
   }
   await page.goto(`${origin}/login.html`); await ready();
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
