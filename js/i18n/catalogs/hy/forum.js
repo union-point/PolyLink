@@ -5,7 +5,7 @@ export default {
   "forum.forum": "Ֆոռում",
   "forum.messages": "Նամակագրություն",
   "forum.search": "Որոնում",
-  "forum.help": "Help",
+  "forum.help": "Օգնություն",
   "forum.settings": "Կարգավորումներ",
   "forum.logout": "Դուրս գալ",
   "forum.heading": "Աշխատանքի և Կարիերայի Ֆորում",
@@ -72,5 +72,14 @@ export default {
   "forum.bold": "Թավ",
   "forum.italic": "Շեղ",
   "forum.link": "Հղում",
-  "forum.sortReplies": "Դասավորել պատասխանները"
+  "forum.sortReplies": "Դասավորել պատասխանները",
+  "forum.newTopicHeading": "Ստեղծել նոր թեմա",
+  "forum.topicTitleLabel": "Թեմայի վերնագիր",
+  "forum.topicTitleExample": "Օրինակ՝ Frontend աշխատանք...",
+  "forum.chooseSpecialization": "Ընտրեք մասնագիտությունը",
+  "forum.description": "Նկարագրություն",
+  "forum.topicContentPlaceholder": "Գրեք թեմայի մանրամասները...",
+  "forum.publish": "Հրապարակել",
+  "forum.contentRequired": "Մուտքագրեք թեմայի բովանդակությունը։",
+  "forum.createIntro": "Այստեղ քննարկվում են միայն աշխատանքի, կարիերայի, համագործակցության և մասնագիտական զարգացման հետ կապված թեմաները:"
 };

@@ -72,5 +72,14 @@ export default {
   "forum.bold": "Bold",
   "forum.italic": "Italic",
   "forum.link": "Link",
-  "forum.sortReplies": "Sort replies"
+  "forum.sortReplies": "Sort replies",
+  "forum.newTopicHeading": "Create a new topic",
+  "forum.topicTitleLabel": "Topic title",
+  "forum.topicTitleExample": "For example: Frontend developer role...",
+  "forum.chooseSpecialization": "Choose a specialization",
+  "forum.description": "Description",
+  "forum.topicContentPlaceholder": "Write the topic details...",
+  "forum.publish": "Publish",
+  "forum.contentRequired": "Enter the topic content.",
+  "forum.createIntro": "Discuss jobs, careers, collaboration, and professional development."
 };
