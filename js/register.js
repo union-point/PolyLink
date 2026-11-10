@@ -1,3 +1,4 @@
+import { getLanguage } from './i18n/runtime.js';
 import { auth } from './services/index.js';
 import { clearWorkflow } from './services/workflow.js';
 import { start, bootstrap, pending } from './shared/ui.js';
@@ -13,7 +14,7 @@ start(async () => {
   form.onsubmit = event => {
     event.preventDefault();
     pending(form.querySelector('[type="submit"]'), form, async () => {
-      const data = { firstName: document.getElementById('firstname').value, lastName: document.getElementById('lastname').value, email: document.getElementById('email').value, password: document.getElementById('password').value };
+      const data = { language: getLanguage(), firstName: document.getElementById('firstname').value, lastName: document.getElementById('lastname').value, email: document.getElementById('email').value, password: document.getElementById('password').value };
       passwordsMatch(data.password, document.getElementById('confirm').value);
       const challenge = await auth.register(data);
       if(challenge.status==='enrollment') {

@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Մուտք | PolyLink</title>
+  <title data-i18n="auth.signInPolyLink">Մուտք | PolyLink</title>
 
   <link rel="stylesheet" href="./css/auth.css" />
 
@@ -18,24 +18,24 @@
         <img class="img" src="./image/logo.png" alt="PolyLink">
         <h1 class="logo-text">PolyLink</h1>
       </div>
-      <h2 class="auth-title">Մուտք գործեք Ձեր հաշիվ</h2>
+      <h2 class="auth-title" data-i18n="auth.signInToYourAccount">Մուտք գործեք Ձեր հաշիվ</h2>
       <form novalidate id="login-form">
-        <label for="email">Էլ. փոստ</label>
+        <label for="email" data-i18n="auth.email">Էլ. փոստ</label>
         <input type="email" id="email" name="email" autocomplete="email" maxlength="255" required placeholder="name@polytechnic.am" />
 
-        <label for="password">Գաղտնաբառ</label>
+        <label for="password" data-i18n="auth.password">Գաղտնաբառ</label>
 
         <div class="password-wrapper">
-          <input type="password" id="password" name="password" autocomplete="current-password" maxlength="128" required placeholder="Մուտքագրեք Ձեր գաղտնաբառը" />
+          <input type="password" id="password" name="password" autocomplete="current-password" maxlength="128" required placeholder="Մուտքագրեք Ձեր գաղտնաբառը" data-i18n-placeholder="auth.enterYourPassword">
           <button type="button" class="toggle-password" id="toggle-new">👁️</button>
         </div>
         
 
-        <a href="forgot.html" class="forgot">Մոռացե՞լ եք գաղտնաբառը։</a>
+        <a href="forgot.html" class="forgot" data-i18n="auth.forgotYourPassword">Մոռացե՞լ եք գաղտնաբառը։</a>
 
-        <button type="submit" class="signin-btn">Մուտք</button>
+        <button type="submit" class="signin-btn" data-i18n="auth.signIn">Մուտք</button>
         <p class=" bottom-text">
-          Հաշիվ չունե՞ք։ <a href="register.html">Գրանցվել</a>
+          <span data-i18n="auth.donTHaveAnAccount">Հաշիվ չունե՞ք։</span> <a href="register.html" data-i18n="auth.register">Գրանցվել</a>
         </p>
 
       </form>

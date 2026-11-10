@@ -3,9 +3,15 @@ package am.polylink.auth;
 public final class AuthFailure extends RuntimeException {
     public final int status;
     public final String code;
+    public final String messageKey;
 
     public AuthFailure(int status, String code, String message) {
+        this(status, code, message, null);
+    }
+
+    public AuthFailure(int status, String code, String message, String messageKey) {
         super(message);
+        this.messageKey = messageKey;
         this.status = status;
         this.code = code;
     }

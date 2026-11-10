@@ -1,3 +1,4 @@
+import { t, message, bindMessage, bindText, bindAttribute } from '../i18n/runtime.js';
 import { auth } from '../services/index.js';
 import { requireChallenge, rememberChallenge } from '../services/workflow.js';
 import { pending, showError } from './ui.js';
@@ -11,7 +12,7 @@ export function initializeCodeInputs(purpose, onVerified) {
   const inputs = [...form.querySelectorAll('.code-input')];
   inputs.forEach((input, index) => {
     input.autocomplete = index === 0 ? 'one-time-code' : 'off';
-    input.setAttribute('aria-label', `Կոդի նիշ ${index + 1}`);
+    bindAttribute(input, 'aria-label', 'auth.codeDigit', { digit: index + 1 });
     input.oninput = () => { input.value = input.value.replace(/\D/g, '').slice(0, 1); if (input.value) inputs[index + 1]?.focus(); };
     input.onkeydown = event => { if (event.key === 'Backspace' && !input.value) inputs[index - 1]?.focus(); };
     input.onpaste = event => {
@@ -27,7 +28,7 @@ export function initializeCodeInputs(purpose, onVerified) {
   resend.setAttribute('role', 'button'); resend.tabIndex = 0;
   function updateTimer() {
     const left = Math.max(0, Math.ceil(((context.resendAt || 0) - Date.now()) / 1000));
-    timer.textContent = left ? `(${left}վ)` : '';
+    bindMessage(timer, left ? message('auth.resendSeconds', { seconds: left }) : '');
     resend.disabled = Boolean(left || resending);
     resend.style.opacity = left || resending ? '0.5' : '1';
     resend.setAttribute('aria-disabled', String(Boolean(left || resending)));
@@ -42,7 +43,7 @@ export function initializeCodeInputs(purpose, onVerified) {
       const result = await auth.resendChallenge(context.challengeId);
       context = rememberChallenge(purpose, result, context.email);
       inputs.forEach(input => { input.value = ''; }); inputs[0].focus();
-      const notice = form.querySelector('[data-status]'); notice.setAttribute('role','status'); notice.textContent = 'Նոր կոդն ուղարկված է Ձեր էլ․ փոստին։';
+      const notice = form.querySelector('[data-status]'); notice.setAttribute('role','status'); bindMessage(notice, message("auth.aNewCodeHasBeenSentToYour"));
     });
     resending = false; updateTimer();
   };
@@ -51,7 +52,7 @@ export function initializeCodeInputs(purpose, onVerified) {
     event.preventDefault();
     pending(form.querySelector('[type="submit"]'), form, async () => {
       const code = inputs.map(input => input.value).join('');
-      if (!/^\d{6}$/.test(code)) throw new DataError('VALIDATION', 'Մուտքագրեք վեց նիշանոց կոդը։');
+      if (!/^\d{6}$/.test(code)) throw new DataError('VALIDATION', "auth.enterASixDigitCode");
       await onVerified(context, code);
     });
   };

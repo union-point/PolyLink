@@ -1,5 +1,6 @@
+import { t, message, bindMessage, bindText, bindAttribute } from '../i18n/runtime.js';
 import { auth } from '../services/index.js';
-import { authMessage } from './auth-messages.js';
+import { authMessage, errorDescriptor } from './auth-messages.js';
 
 // Only a normalized thumbnail crosses the service boundary; originals stay in the browser.
 export function initializeAvatarUpload() {
@@ -12,7 +13,7 @@ export function initializeAvatarUpload() {
   function render(url) {
     preview.src = url || './image/logo.png';
     remove.hidden = !url || url === 'image/logo.png';
-    zone.querySelector('strong').textContent = remove.hidden ? 'Ավելացրեք Ձեր լուսանկարը' : 'Փոխել լուսանկարը';
+    bindMessage(zone.querySelector('strong'), remove.hidden ? message("auth.addYourPhoto") : message("auth.changePhoto"));
   }
   function lock(value) {
     busy = value; input.disabled = value; remove.disabled = value;
@@ -23,9 +24,9 @@ export function initializeAvatarUpload() {
     if (busy || input.matches(':disabled') || !file) return;
     status.setAttribute('role', 'status');
     if (!['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
-      status.setAttribute('role', 'alert'); status.textContent = 'Ընտրեք JPG կամ PNG պատկեր՝ առավելագույնը 5 ՄԲ չափով։'; input.value = ''; return;
+      status.setAttribute('role', 'alert'); bindMessage(status, message("auth.chooseAJPGOrPNGImageUpTo")); input.value = ''; return;
     }
-    lock(true); status.textContent = 'Լուսանկարը բեռնվում է…';
+    lock(true); bindMessage(status, message("auth.uploadingPhoto"));
     let bitmap;
     try {
       bitmap = await createImageBitmap(file);
@@ -37,10 +38,10 @@ export function initializeAvatarUpload() {
       context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
       const content = canvas.toDataURL('image/jpeg', .85).split(',')[1];
       const result = await auth.uploadEnrollmentAvatar(content);
-      render(result.url); status.textContent = 'Լուսանկարը պահպանված է։';
+      render(result.url); bindMessage(status, message("auth.photoSaved"));
     } catch (error) {
       status.setAttribute('role', 'alert');
-      status.textContent = error.code ? authMessage(error.message, error.code) : 'Չհաջողվեց բացել պատկերը։ Ընտրեք մեկ այլ JPG կամ PNG ֆայլ։';
+      bindMessage(status, error.code ? errorDescriptor(error) : message('auth.couldNotOpenTheImageChooseAnotherJPG'));
     } finally { bitmap?.close(); input.value = ''; lock(false); }
   }
   input.onchange = () => upload(input.files[0]);
@@ -50,14 +51,14 @@ export function initializeAvatarUpload() {
   zone.addEventListener('dragleave', event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove('drag-over'); });
   zone.addEventListener('drop', event => {
     event.preventDefault(); zone.classList.remove('drag-over');
-    if (event.dataTransfer.files.length !== 1) { status.textContent = 'Ընտրեք մեկ լուսանկար։'; return; }
+    if (event.dataTransfer.files.length !== 1) { bindMessage(status, message("auth.chooseOnePhoto")); return; }
     upload(event.dataTransfer.files[0]);
   });
   remove.onclick = async () => {
     if (busy) return;
     lock(true);
-    try { await auth.removeEnrollmentAvatar(); render(''); status.textContent = 'Լուսանկարը հեռացված է։'; }
-    catch (error) { status.setAttribute('role', 'alert'); status.textContent = authMessage(error.message, error.code); }
+    try { await auth.removeEnrollmentAvatar(); render(''); bindMessage(status, message("auth.photoRemoved")); }
+    catch (error) { status.setAttribute('role', 'alert'); bindMessage(status,errorDescriptor(error)); }
     finally { lock(false); }
   };
   return { render, get busy() { return busy; } };

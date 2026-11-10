@@ -18,7 +18,11 @@ public final class EnrollmentRules {
     public static String universityEmail(String input) {
         String email = Accounts.email(input);
         if (!email.matches("[^@\\s]+@polytechnic\\.am") || email.length() > 255)
-            throw new AuthFailure(400, "VALIDATION", "Use your polytechnic.am email address.");
+            throw new AuthFailure(
+                    400,
+                    "VALIDATION",
+                    "Use your polytechnic.am email address.",
+                    "errors.universityEmail");
         return email;
     }
 }

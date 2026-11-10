@@ -1,3 +1,4 @@
+import { t, message, bindMessage, bindText, bindAttribute } from './i18n/runtime.js';
 import { config } from './config.js';
 import { auth } from './services/index.js';
 import { requireChallenge, clearWorkflow } from './services/workflow.js';
@@ -10,7 +11,7 @@ start(async () => {
   initializePasswordControls('new-password');
   const form = document.getElementById('reset-form');
   let context;
-  try { if(config.dataMode==='http'){const operation=await auth.recoveryStatus();context={email:operation.email};if(operation.packagePrepared||operation.state==='COMPLETED'){const notice=document.createElement('p');notice.setAttribute('role','status');notice.textContent='Վերականգնումն ավարտելու համար մուտքագրեք ավելի վաղ ընտրած նոր գաղտնաբառը։';form.prepend(notice);}}else{context = requireChallenge('recovery'); if (!context.recoveryToken) throw new DataError('VALIDATION', 'Նախ հաստատեք վերականգնման կոդը։');} }
+  try { if(config.dataMode==='http'){const operation=await auth.recoveryStatus();context={email:operation.email};if(operation.packagePrepared||operation.state==='COMPLETED'){const notice=document.createElement('p');notice.setAttribute('role','status');bindMessage(notice, message("auth.enterTheNewPasswordYouChoseEarlierTo"));form.prepend(notice);}}else{context = requireChallenge('recovery'); if (!context.recoveryToken) throw new DataError('VALIDATION', "auth.verifyTheRecoveryCodeFirst");} }
   catch (error) { showError(form, error); form.querySelector('[type="submit"]').disabled = true; return; }
   document.getElementById('confirm-password').name = 'confirmPassword';
   form.onsubmit = event => {

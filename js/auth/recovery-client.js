@@ -42,7 +42,7 @@ export function createRecoveryClient(api,{local,readVault,finish}){
         if(draft?.operationId===operation.operationId){
           derived=await derive(newPassword,draft.derivation);let plain;
           try{plain=await open(draft.packet,derived.wrapping,aad('recovery-draft',operation.userId,operation.operationId));request=JSON.parse(new TextDecoder().decode(plain));}
-          catch{throw new DataError('VALIDATION','Enter the same new password used to prepare this recovery.');}finally{plain?.fill(0);}
+          catch{throw new DataError('VALIDATION','errors.sameRecoveryPassword');}finally{plain?.fill(0);}
         }else{
           if(['PREPARING','WAITING_SERVICE'].includes(operation.state)&&operation.packagePrepared)throw new DataError('RECOVERY_RESTART','This browser no longer has the encrypted recovery candidate. Request a new recovery code.');
           let bundle,contents,kind='RECOVERY_SERVICE';

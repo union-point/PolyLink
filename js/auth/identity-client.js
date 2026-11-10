@@ -129,7 +129,7 @@ export function createIdentityClient(api){
     },
     async verifySecondFactor({challengeId,code}){
       if(!pending)pending=await loadLoginChallenge(challengeId);
-      if(!pending||pending.challenge.challengeId!==challengeId)throw new DataError('UNAUTHORIZED','Start signing in again.');
+      if(!pending||pending.challenge.challengeId!==challengeId)throw new DataError('UNAUTHORIZED','errors.restartSignIn');
       return transition(async()=>{const attempt=pending;const result=await post('/auth/login/verify',{challengeId,code});return complete(result,attempt.derived,attempt.settings);});
     },
     async register({email,password,firstName,lastName,role='graduate',language='hy'}){
@@ -198,7 +198,7 @@ export function createIdentityClient(api){
             const oldSettings=await post('/auth/parameters',{email});old=await derive(oldPassword,oldSettings);
             let check;
             try{check=await open(bundle.passwordCopy,old.wrapping,aad('password-copy',base.user.id,base.versions.vaultKey,base.versions.credential));if(!s.memcmp(check,vaultKey))throw new Error();}
-            catch{throw new DataError('VALIDATION','The current password is incorrect.');}finally{check?.fill(0);}
+            catch{throw new DataError('VALIDATION','errors.currentPasswordIncorrect');}finally{check?.fill(0);}
           }
           const settings={scheme:'PLK1',salt:b64(s.randombytes_buf(16)),opsLimit:2,memoryBytes:67108864};derived=await derive(newPassword,settings);
           const nextCredential=(BigInt(base.versions.credential)+1n).toString();

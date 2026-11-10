@@ -1,6 +1,5 @@
 package am.polylink.auth;
 
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,7 +11,11 @@ public class IdentityErrors {
         var response = ResponseEntity.status(failure.status).header("Cache-Control", "no-store");
         if (failure.status == 429) response.header("Retry-After", "60");
         if (failure.status == 503) response.header("Retry-After", "3");
-        return response.body(Map.of("code", failure.code, "message", failure.getMessage()));
+        var body = new java.util.LinkedHashMap<String, Object>();
+        body.put("code", failure.code);
+        body.put("message", failure.getMessage());
+        if (failure.messageKey != null) body.put("messageKey", failure.messageKey);
+        return response.body(body);
     }
 
     @ExceptionHandler({

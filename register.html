@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Գրանցում | PolyLink</title>
+  <title data-i18n="auth.registrationPolyLink">Գրանցում | PolyLink</title>
   <link rel="stylesheet" href="./css/auth.css" />
 
 </head>
@@ -17,21 +17,21 @@
         <img class="pi-img" src="./image/logo.png" alt="PolyLink">
         <h1 class="pi-logo-text">PolyLink</h1>
       </div>
-      <h2 class="auth-title">Ստեղծեք Ձեր հաշիվը</h2>
+      <h2 class="auth-title" data-i18n="auth.createYourAccount">Ստեղծեք Ձեր հաշիվը</h2>
       <form novalidate id="register-form">
         
 
-        <label for="firstname">Անուն</label>
-        <input type="text" id="firstname" name="firstName" autocomplete="given-name" maxlength="100" required placeholder="Ձեր անունը" />
-        <label for="lastname">Ազգանուն</label>
-        <input type="text" id="lastname" name="lastName" autocomplete="family-name" maxlength="100" required placeholder="Ձեր ազգանունը" />
+        <label for="firstname" data-i18n="auth.firstName">Անուն</label>
+        <input type="text" id="firstname" name="firstName" autocomplete="given-name" maxlength="100" required placeholder="Ձեր անունը" data-i18n-placeholder="auth.yourFirstName">
+        <label for="lastname" data-i18n="auth.lastName">Ազգանուն</label>
+        <input type="text" id="lastname" name="lastName" autocomplete="family-name" maxlength="100" required placeholder="Ձեր ազգանունը" data-i18n-placeholder="auth.yourLastName">
 
-        <label for="email">«Պոլիտեխնիկի» էլ. փոստ</label>
+        <label for="email" data-i18n="auth.polytechnicEmail">«Պոլիտեխնիկի» էլ. փոստ</label>
         <input type="email" id="email" name="email" autocomplete="email" maxlength="255" required placeholder="name@polytechnic.am" />
 
-        <label for="password"> Գաղտնաբառ</label>
+        <label for="password" data-i18n="auth.password"> Գաղտնաբառ</label>
         <div class="password-wrapper">
-          <input type="password" id="password" name="password" autocomplete="new-password" maxlength="128" required placeholder="Մուտքագրեք գաղտնաբառ" />
+          <input type="password" id="password" name="password" autocomplete="new-password" maxlength="128" required placeholder="Մուտքագրեք գաղտնաբառ" data-i18n-placeholder="auth.enterAPassword">
           <button type="button" class="toggle-password" id="toggle-new">👁️</button>
         </div>
         <div class="password-strength">
@@ -41,26 +41,26 @@
 
           <div class="strength-text" id="strength-text"></div>
 
-          <label for="confirm">Հաստատեք գաղտնաբառը</label>
+          <label for="confirm" data-i18n="auth.confirmYourPassword">Հաստատեք գաղտնաբառը</label>
         </div>
 
         <div class="password-wrapper">
-          <input type="password" id="confirm" name="confirmPassword" autocomplete="new-password" maxlength="128" required placeholder="Կրկին մուտքագրեք գաղտնաբառը" />
+          <input type="password" id="confirm" name="confirmPassword" autocomplete="new-password" maxlength="128" required placeholder="Կրկին մուտքագրեք գաղտնաբառը" data-i18n-placeholder="auth.enterYourPasswordAgain">
           <button type="button" class="toggle-password" id="toggle-confirm">👁️</button>
         </div>
 
         <div class="password-requirements">
-          <h4>Գաղտնաբառի պահանջներ՝</h4>
-          <div class="requirement" id="req-length">8–128 նիշ</div>
-          <div class="requirement" id="req-uppercase">Առնվազն 1 լատինական մեծատառ</div>
-          <div class="requirement" id="req-number">Առնվազն 1 թիվ</div>
-          <div class="requirement" id="req-special">Առնվազն 1 հատուկ նիշ (!@#$%^&*)</div>
+          <h4 data-i18n="auth.passwordRequirements">Գաղտնաբառի պահանջներ՝</h4>
+          <div class="requirement" id="req-length" data-i18n="auth.8128Characters">8–128 նիշ</div>
+          <div class="requirement" id="req-uppercase" data-i18n="auth.atLeast1UppercaseLatinLetter">Առնվազն 1 լատինական մեծատառ</div>
+          <div class="requirement" id="req-number" data-i18n="auth.atLeast1Number">Առնվազն 1 թիվ</div>
+          <div class="requirement" id="req-special" data-i18n="auth.atLeast1Symbol">Առնվազն 1 հատուկ նիշ (!@#$%^&*)</div>
         </div>
 
-        <button type="submit" class="signin-btn" id="submit-btn">Գրանցվել</button>
+        <button type="submit" class="signin-btn" id="submit-btn" data-i18n="auth.register">Գրանցվել</button>
 
         <p class=" bottom-text">
-          Արդեն ունե՞ք հաշիվ։ <a href="login.html">Մուտք</a>
+          <span data-i18n="auth.alreadyHaveAnAccount">Արդեն ունե՞ք հաշիվ։</span> <a href="login.html" data-i18n="auth.signIn">Մուտք</a>
         </p>
       </form>
     </div>

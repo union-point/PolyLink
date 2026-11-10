@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="./image/favicon.svg">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Հաստատեք կոդը | PolyLink</title>
+    <title data-i18n="auth.verifyCodePolyLink">Հաստատեք կոդը | PolyLink</title>
     <link rel="stylesheet" href="./css/auth.css" />
 </head>
 
@@ -16,7 +16,7 @@
                 <img class="img" src="./image/logo.png" alt="PolyLink">
                 <h1 class="logo-text">PolyLink</h1>
             </div>
-            <p class="info-text">
+            <p class="info-text" data-i18n="auth.weSentA6DigitVerificationCodeTo">
                 Մենք ուղարկել ենք 6 նիշանոց հաստատման կոդ Ձեր էլ. փոստին։ Խնդրում ենք մուտքագրել այն ստորև։
             </p>
 
@@ -30,15 +30,15 @@
                     <input type="text" class="code-input" maxlength="1" pattern="[0-9]" inputmode="numeric" />
                 </div>
 
-                <button type="submit" class="signin-btn btn-t">Հաստատել կոդը</button>
+                <button type="submit" class="signin-btn btn-t" data-i18n="auth.verifyCode">Հաստատել կոդը</button>
 
                 <p class="resend-text">
-                    Չե՞ք ստացել կոդը։ <button type="button" class="resend-link" id="resend-btn">Կրկին ուղարկել</button>
+                    <span data-i18n="auth.didnTReceiveACode">Չե՞ք ստացել կոդը։</span> <button type="button" class="resend-link" id="resend-btn" data-i18n="auth.resend">Կրկին ուղարկել</button>
                     <span class="timer" id="timer"></span>
                 </p>
 
                 <p class="bottom-text">
-                    <a href="forgot.html">← Վերադառնալ</a>
+                    <a href="forgot.html" data-i18n="auth.goBack">← Վերադառնալ</a>
                 </p>
             </form>
         </div>

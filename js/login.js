@@ -1,4 +1,5 @@
-import { authMessage } from './shared/auth-messages.js';
+import { bindMessage } from './i18n/runtime.js';
+import { authMessage, errorDescriptor } from './shared/auth-messages.js';
 import { auth } from './services/index.js';
 import { clearWorkflow } from './services/workflow.js';
 import { start, bootstrap, pending } from './shared/ui.js';
@@ -11,7 +12,7 @@ start(async () => {
     const notice = sessionStorage.getItem('polylink.logoutNotice');
     if (notice) {
       const message = document.createElement('p'); message.setAttribute('role', 'status');
-      message.textContent = authMessage(notice); document.querySelector('form').appendChild(message);
+      bindMessage(message, errorDescriptor({message:notice,code:'SERVICE_ERROR'})); document.querySelector('form').appendChild(message);
       sessionStorage.removeItem('polylink.logoutNotice');
     }
   } catch { /* Login remains available when browser storage is restricted. */ }
