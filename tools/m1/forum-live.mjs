@@ -51,6 +51,6 @@ try{
  await a.page.waitForURL('**/topic.html?id=*&reply=*');await ready(a.page);
  await a.page.setViewportSize({width:390,height:844});await a.page.evaluate(async()=>{const {setTheme}=await import('/js/shared/ui.js');setTheme('dark');});assert(await a.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await a.page.locator('[data-delete-topic]').click();await a.page.locator('[data-common-confirm]').getByRole('button',{name:'Այո',exact:true}).click();await a.page.waitForURL('**/forum.html');await ready(a.page);
- await b.page.reload();await ready(b.page);await b.page.getByText('Թեման կամ պատասխանը չի գտնվել։',{exact:true}).waitFor();
+ await b.page.reload();await ready(b.page);await b.page.getByText(await b.page.evaluate(async()=>{const {t}=await import('/js/i18n/runtime.js');return t('forum.unavailable');}),{exact:true}).waitFor();
  assert.equal(errors.length,0,errors.join('\n'));console.log('Forum live browser acceptance passed: both roles, manual refresh, browser notifications, retry deduplication, edit conflicts, validation, mobile and deletion.');
 }finally{await browser.close();}
