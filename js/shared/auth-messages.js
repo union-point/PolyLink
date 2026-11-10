@@ -7,11 +7,11 @@ export function errorDescriptor(error = {}, field) {
   const localized = field ? error.fieldErrorKeys?.[field] : null;
   const key = typeof localized === 'string' ? localized : localized?.messageKey || (!field && error.messageKey);
   const params = (typeof localized === 'object' && localized?.messageParams) || error.messageParams || {};
-  if (key && catalogs.hy[key]) return message(key, params);
+  if (typeof key === 'string' && Object.hasOwn(catalogs.hy,key)) return message(key, params);
   const value = field ? error.fieldErrors?.[field] : error.message;
-  if (typeof value === 'string' && catalogs.hy[value]) return message(value, params);
-  if (legacyReasons[value]) return message(legacyReasons[value]);
-  const fallback = field ? 'errors.fieldInvalid' : catalogs.hy[`errors.${error.code}`] ? `errors.${error.code}` : 'common.error';
+  if (typeof value === 'string' && Object.hasOwn(catalogs.hy,value)) return message(value, params);
+  if (Object.hasOwn(legacyReasons,value)) return message(legacyReasons[value]);
+  const fallback = field ? 'errors.fieldInvalid' : Object.hasOwn(catalogs.hy,`errors.${error.code}`) ? `errors.${error.code}` : 'common.error';
   return message(fallback);
 }
 export function authMessage(value, code, metadata = {}) {

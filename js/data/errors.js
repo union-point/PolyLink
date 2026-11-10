@@ -4,8 +4,8 @@ export class DataError extends Error {
     super(message);
     this.name = 'DataError';
     Object.assign(this, { code, fieldErrors, retryable });
-    if (catalogs.hy[message]) this.messageKey = message;
-    this.fieldErrorKeys = Object.fromEntries(Object.entries(fieldErrors).filter(([, value]) => typeof value === 'string' && catalogs.hy[value]));
+    if (typeof message === 'string' && Object.hasOwn(catalogs.hy,message)) this.messageKey = message;
+    this.fieldErrorKeys = Object.fromEntries(Object.entries(fieldErrors).filter(([, value]) => typeof value === 'string' && Object.hasOwn(catalogs.hy,value)));
   }
 }
 

@@ -60,6 +60,7 @@ test('errors use explicit metadata and never expose unknown backend prose', () =
   assert.equal(errorDescriptor(error).messageKey, 'errors.passwordPolicy');
   assert.equal(errorDescriptor(error, 'password').messageKey, 'errors.fieldRequired');
   assert.equal(errorDescriptor({ code: 'unknown', messageKey: 'untrusted.key', message: '<script>raw</script>' }).messageKey, 'common.error');
+  assert.equal(errorDescriptor({messageKey:'constructor',message:'toString',code:'unexpected'}).messageKey,'common.error');
   setLanguage('hy');
 });
 

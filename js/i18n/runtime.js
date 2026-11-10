@@ -13,7 +13,8 @@ let observer;
 export const getLanguage = () => language;
 export const getLocale = () => language === 'en' ? 'en-US' : 'hy-AM';
 export function t(key, params = {}, locale = language) {
-  let entry = catalogs[normalizeLanguage(locale)][key] ?? hy[key];
+  const catalog = catalogs[normalizeLanguage(locale)];
+  let entry = Object.hasOwn(catalog,key) ? catalog[key] : Object.hasOwn(hy,key) ? hy[key] : undefined;
   if (entry && typeof entry === 'object') { const category = locale === 'hy' && !Intl.PluralRules.supportedLocalesOf(['hy']).length ? (Math.trunc(Number(params.count)) >= 0 && Math.trunc(Number(params.count)) <= 1 ? 'one' : 'other') : new Intl.PluralRules(locale).select(Number(params.count)); entry = entry[category] ?? entry.other; }
   if (typeof entry !== 'string') return key;
   return entry.replace(/\{([a-zA-Z]\w*)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match);
