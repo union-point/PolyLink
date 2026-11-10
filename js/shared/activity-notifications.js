@@ -1,5 +1,7 @@
+import { bindText, bindAttribute, bindFormat, message } from '../i18n/runtime.js';
+import { errorDescriptor } from './auth-messages.js';
 import { auth, notifications } from '../services/index.js';
-import { createBrowserPresentation, notificationTarget } from './browser-notifications.js';
+import { createBrowserPresentation, notificationTarget, notificationMessageKey } from './browser-notifications.js';
 import { stateMessage, dateTime } from './ui.js';
 
 let active;
@@ -9,15 +11,15 @@ export function startActivityNotifications(user) {
 
   const root = document.createElement('aside');
   root.className = 'activity-inbox';
-  root.setAttribute('aria-label', 'Ծանուցումներ');
-  root.innerHTML = `<button class="activity-toggle" type="button" data-activity-toggle aria-expanded="false" aria-controls="activity-panel" aria-haspopup="dialog" aria-label="Ծանուցումներ" title="Ծանուցումներ">
+  bindAttribute(root,'aria-label','common.notifications');
+  root.innerHTML = `<button class="activity-toggle" type="button" data-activity-toggle aria-expanded="false" aria-controls="activity-panel" aria-haspopup="dialog" aria-label="Ծանուցումներ" data-i18n-aria-label="common.notifications" title="Ծանուցումներ" data-i18n-title="common.notifications">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
   </button>
   <section id="activity-panel" class="activity-panel" role="dialog" aria-labelledby="activity-heading" hidden>
-    <div class="activity-heading"><h2 id="activity-heading">Ծանուցումներ</h2><button type="button" data-activity-close aria-label="Փակել">×</button></div>
-    <p class="activity-description">Ձեր հայտարարությունների մեկնաբանությունները</p>
+    <div class="activity-heading"><h2 id="activity-heading" data-i18n="common.notifications">Ծանուցումներ</h2><button type="button" data-activity-close aria-label="Փակել" data-i18n-aria-label="common.close">×</button></div>
+    <p class="activity-description" data-i18n="common.notificationDescription">Ձեր հայտարարությունների մեկնաբանությունները</p>
     <div class="activity-scroll"><div data-activity-items></div><div data-activity-status aria-live="polite"></div></div>
-    <div class="activity-actions"><button type="button" data-activity-refresh>Թարմացնել</button><button type="button" data-activity-more hidden>Ցուցադրել ավելին</button></div>
+    <div class="activity-actions"><button type="button" data-activity-refresh data-i18n="common.refresh">Թարմացնել</button><button type="button" data-activity-more hidden data-i18n="common.loadMore">Ցուցադրել ավելին</button></div>
   </section>`;
   document.body.append(root);
   const toggle = root.querySelector('[data-activity-toggle]');
@@ -45,14 +47,14 @@ export function startActivityNotifications(user) {
       link.href = target;
       link.dataset.activityId = item.id;
       const label = document.createElement('span'), date = document.createElement('time');
-      label.textContent = `${item.title} · ${item.body}`;
+      label.append(document.createTextNode(`${item.title} · `)); const description=document.createElement('span'); bindText(description,notificationMessageKey(item.kind)); label.append(description);
       date.dateTime = item.createdAt;
-      date.textContent = dateTime(item.createdAt);
+      bindFormat(date,'date',item.createdAt);
       link.append(label, date);
       list.append(link);
       if (focusedId === item.id) link.focus({ preventScroll: true });
     }
-    if (!items.size) stateMessage(list, 'Ծանուցումներ չկան');
+    if (!items.size) stateMessage(list, message('common.noNotifications'));
     more.hidden = !historyCursor || items.size >= 200;
   }
   function ingest(records) {
@@ -71,7 +73,7 @@ export function startActivityNotifications(user) {
     const focusedControl = [more, refresh].includes(document.activeElement) ? document.activeElement : null;
     more.disabled = refresh.disabled = true;
     status.setAttribute('aria-busy', 'true');
-    stateMessage(status, 'Բեռնվում է...');
+    stateMessage(status, message('common.loading'));
     try {
       const result = await notifications.history({ cursor: reset ? '' : historyCursor || '' });
       if (stopped) return;
@@ -81,7 +83,7 @@ export function startActivityNotifications(user) {
       render();
       status.replaceChildren();
     } catch (error) {
-      if (!stopped) stateMessage(status, error.message, { retry: () => history(reset) });
+      if (!stopped) stateMessage(status, errorDescriptor(error), { retry: () => history(reset) });
     } finally {
       historyLoading = false;
       status.removeAttribute('aria-busy');

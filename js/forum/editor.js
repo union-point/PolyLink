@@ -1,21 +1,23 @@
+import { t, bindText, bindAttribute, onLanguageChange } from '../i18n/runtime.js';
 import { escapeHtml, sanitizeHtml, safeUrl } from '../shared/content.js';
 import { DataError } from '../data/errors.js';
 
-export function createEditor(host, { value = '', label = 'Բովանդակություն', sanitize = sanitizeHtml, compact = false } = {}) {
+export function createEditor(host, { value = '', label = '', labelKey, sanitize = sanitizeHtml, compact = false } = {}) {
   const root = document.createElement('div'); root.className = 'forum-editor';
-  root.innerHTML = `<div class="forum-toolbar" role="toolbar" aria-label="Ձևաչափում"><button type="button" data-command="bold" aria-label="Թավ"><strong>B</strong></button><button type="button" data-command="italic" aria-label="Շեղ"><em>I</em></button><button type="button" data-link aria-label="Հղում">Հղում</button></div><div class="forum-richtext" contenteditable="true" role="textbox" aria-multiline="true" data-name="content" aria-label="${escapeHtml(label)}"></div><div class="forum-link" hidden><label>Հղում <input type="url" placeholder="https://example.org" aria-label="Հղման հասցե"></label><button type="button" data-apply-link>Ավելացնել հղումը</button></div><p class="forum-editor-hint">Առավելագույնը 20000 նիշ։ Առանց կցորդների։</p>`;
+  root.innerHTML = `<div class="forum-toolbar" role="toolbar" aria-label="Ձևաչափում" data-i18n-aria-label="common.editorFormatting"><button type="button" data-command="bold" aria-label="Թավ" data-i18n-aria-label="common.editorBold"><strong>B</strong></button><button type="button" data-command="italic" aria-label="Շեղ" data-i18n-aria-label="common.editorItalic"><em>I</em></button><button type="button" data-link aria-label="Հղում" data-i18n-aria-label="common.editorLink" data-i18n="common.editorLink">Հղում</button></div><div class="forum-richtext" contenteditable="true" role="textbox" aria-multiline="true" data-name="content" aria-label="${escapeHtml(label)}"></div><div class="forum-link" hidden><label><span data-i18n="common.editorLink">Հղում</span> <input type="url" placeholder="https://example.org" aria-label="Հղման հասցե" data-i18n-aria-label="common.editorLinkAddress"></label><button type="button" data-apply-link data-i18n="common.editorAddLink">Ավելացնել հղումը</button></div><p class="forum-editor-hint" data-i18n="common.editorLimit">Առավելագույնը 20000 նիշ։ Առանց կցորդների։</p>`;
   if (compact) {
     root.classList.add('forum-editor-compact');
     root.querySelector('.forum-editor-hint').remove();
-    root.querySelector('.forum-link').innerHTML = `<label>Հղում <input type="url" placeholder="https://example.org" aria-label="Հղման հասցե"></label><div class="posts-link-actions"><button type="button" data-dismiss-link>Չեղարկել</button><button type="button" data-apply-link>Ավելացնել</button></div>`;
+    root.querySelector('.forum-link').innerHTML = `<label><span data-i18n="common.editorLink">Հղում</span> <input type="url" placeholder="https://example.org" aria-label="Հղման հասցե" data-i18n-aria-label="common.editorLinkAddress"></label><div class="posts-link-actions"><button type="button" data-dismiss-link data-i18n="common.cancel">Չեղարկել</button><button type="button" data-apply-link data-i18n="common.editorAdd">Ավելացնել</button></div>`;
     root.querySelector('.forum-link').setAttribute('role', 'dialog');
-    root.querySelector('.forum-link').setAttribute('aria-label', 'Ավելացնել հղում');
+    bindAttribute(root.querySelector('.forum-link'), 'aria-label', 'common.editorAddLinkDialog');
     root.querySelector('[data-link]').innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 1 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 1)"/></svg>';
-    root.querySelector('[contenteditable]').dataset.placeholder = 'Ի՞նչ եք ցանկանում կիսվել…';
+    bindAttribute(root.querySelector('[contenteditable]'), 'data-placeholder', 'common.editorPlaceholder');
   }
   host.replaceChildren(root);
   const editor = root.querySelector('[contenteditable]'), links = root.querySelector('.forum-link'), url = links.querySelector('input');
   const linkButton = root.querySelector('[data-link]');
+  if (labelKey || !label) bindAttribute(editor, 'aria-label', labelKey || 'common.editorContent');
   const listeners = new AbortController();
   let range;
   function updateToolbar() {
@@ -72,7 +74,7 @@ export function createEditor(host, { value = '', label = 'Բովանդակութ
   };
   root.querySelector('[data-apply-link]').onclick = () => {
     const href = safeUrl(url.value);
-    if (!href) { url.setCustomValidity('Օգտագործեք HTTP, HTTPS կամ mailto հղում։'); url.reportValidity(); return; }
+    if (!href) { url.setCustomValidity(t('common.editorSafeLink')); links.querySelector('[data-editor-link-error]')?.remove(); const error=document.createElement('p'); error.dataset.editorLinkError=''; error.setAttribute('role','alert'); bindText(error,'common.editorSafeLink'); links.append(error); url.reportValidity(); return; }
     url.setCustomValidity(''); editor.focus();
     if (range && editor.contains(range.commonAncestorContainer)) { const selected = window.getSelection(); selected.removeAllRanges(); selected.addRange(range); }
     const selected = window.getSelection();
@@ -82,7 +84,7 @@ export function createEditor(host, { value = '', label = 'Բովանդակութ
     closeLink({ focus: false }); url.value = ''; updateToolbar();
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   };
-  url.oninput = () => url.setCustomValidity('');
+  url.oninput = () => { url.setCustomValidity(''); links.querySelector('[data-editor-link-error]')?.remove(); };
   editor.onpaste = event => {
     event.preventDefault();
     const html = event.clipboardData?.getData('text/html') || escapeHtml(event.clipboardData?.getData('text/plain') || '').replace(/\n/g,'<br>');
@@ -93,7 +95,7 @@ export function createEditor(host, { value = '', label = 'Բովանդակութ
   return {
     element: editor,
     destroy() { listeners.abort(); },
-    get() { if (editor.innerHTML.length > 100000) throw new DataError('VALIDATION','Բովանդակությունը չափազանց երկար է։',{content:'Առավելագույնը 100000 նիշ HTML։'}); return sanitize(editor.innerHTML); },
+    get() { if (editor.innerHTML.length > 100000) throw new DataError('VALIDATION','common.editorTooLong',{content:'common.editorHtmlLimit'}); return sanitize(editor.innerHTML); },
     set(value) { editor.innerHTML = sanitize(value); },
     focus() { editor.focus(); },
   };

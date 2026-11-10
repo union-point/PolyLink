@@ -1,3 +1,4 @@
+import { t, getLocale, onLanguageChange, translate } from '../i18n/runtime.js';
 // Preserve native form values and validation behind a consistently styled listbox.
 export function initializeSelects(container) {
   const controls = [];
@@ -71,7 +72,7 @@ export function initializeSelects(container) {
       if (focus) trigger.focus();
     }
     function sync() {
-      valueText.textContent = select.selectedOptions[0]?.textContent || 'Ընտրեք…';
+      valueText.textContent = select.selectedOptions[0]?.textContent || t('common.selectPlaceholder');
       if (trigger.disabled !== select.disabled) trigger.disabled = select.disabled;
       options.forEach((item, index) => item.setAttribute('aria-selected', String(index === select.selectedIndex)));
       trigger.classList.toggle('error', select.classList.contains('error'));
@@ -117,7 +118,7 @@ export function initializeSelects(container) {
         if (!open) show();
         search = Date.now() - searchedAt > 700 ? key : search + key;
         searchedAt = Date.now();
-        const matches = index => !select.options[index].disabled && select.options[index].textContent.toLocaleLowerCase('hy').startsWith(search.toLocaleLowerCase('hy'));
+        const matches = index => !select.options[index].disabled && select.options[index].textContent.toLocaleLowerCase(getLocale()).startsWith(search.toLocaleLowerCase(getLocale()));
         const indices = options.map((_, index) => (active + 1 + index) % options.length);
         const found = indices.find(matches);
         if (found !== undefined) highlight(found);
@@ -127,6 +128,12 @@ export function initializeSelects(container) {
     select.addEventListener('change', sync);
     root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
     document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
+    const localized = () => {
+      translate(select);
+      options.forEach((item,index) => { item.textContent = select.options[index].textContent; });
+      sync();
+    };
+    const unsubscribe = onLanguageChange(() => { if (!root.isConnected) { unsubscribe(); return; } localized(); });
     controls.push({ close, sync, refresh() { close(); rebuild(); sync(); } });
     sync();
   }

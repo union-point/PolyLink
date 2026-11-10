@@ -1,15 +1,15 @@
+import { t, getLocale, formatMonthName, bindAttribute, onLanguageChange } from '../i18n/runtime.js';
 const firstYear = 1900;
 const currentPeriod = () => {
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() };
 };
-const months = ['հունվար', 'փետրվար', 'մարտ', 'ապրիլ', 'մայիս', 'հունիս', 'հուլիս', 'օգոստոս', 'սեպտեմբեր', 'հոկտեմբեր', 'նոյեմբեր', 'դեկտեմբեր'];
-const shortMonths = ['հունվ.', 'փետր.', 'մարտ', 'ապր.', 'մայիս', 'հունիս', 'հուլիս', 'օգս.', 'սեպտ.', 'հոկտ.', 'նոյ.', 'դեկտ.'];
+const monthNames = width => Array.from({ length: 12 }, (_, month) => formatMonthName(month,width));
 const chevron = direction => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="${direction === 'previous' ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}"/></svg>`;
 let sequence = 0;
 
 /** Calendar periods stay as strings: no local timezone or day conversion. */
-export function createMonthYearPicker({ name, value = '', label, preservePrecision = true }) {
+export function createMonthYearPicker({ name, value = '', label, labelKey, preservePrecision = true }) {
   let selected = value || '';
   if (!preservePrecision && selected.length > 7) selected = selected.slice(0, 7);
   let year = Math.min(currentPeriod().year, Math.max(firstYear, Number(selected.slice(0, 4)) || currentPeriod().year));
@@ -20,14 +20,14 @@ export function createMonthYearPicker({ name, value = '', label, preservePrecisi
   const input = document.createElement('input');
   input.type = 'text'; input.name = name; input.id = `profile-period-${++sequence}`;
   input.readOnly = true; input.className = 'profile-form-control profile-month-value';
-  input.placeholder = 'Ընտրեք ամիսը և տարին';
+  bindAttribute(input, 'placeholder', 'common.monthYearPlaceholder');
   input.setAttribute('role', 'combobox'); input.setAttribute('aria-readonly', 'true');
   input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-haspopup', 'dialog');
   const icon = document.createElement('span'); icon.className = 'profile-month-icon'; icon.setAttribute('aria-hidden', 'true');
   icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2"/></svg>';
   const panel = document.createElement('div'); panel.className = 'profile-month-panel'; panel.hidden = true;
   panel.setAttribute('popover', 'manual');
-  panel.id = `${input.id}-panel`; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', `${label}՝ ամիս և տարի`);
+  panel.id = `${input.id}-panel`; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', t('common.monthYearDialog', { label: labelKey ? t(labelKey) : label }));
   input.setAttribute('aria-controls', panel.id);
   const header = document.createElement('div'); header.className = 'profile-month-header';
   const button = (text, className, action) => {
@@ -38,15 +38,14 @@ export function createMonthYearPicker({ name, value = '', label, preservePrecisi
   previous.innerHTML = chevron('previous'); next.innerHTML = chevron('next');
   const heading = button('', 'profile-month-year', () => { yearView = !yearView; pageStart = Math.max(firstYear, Math.floor(year / 12) * 12); render(); focusChoice(); });
   const grid = document.createElement('div'); grid.className = 'profile-month-grid';
-  grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Ամիս');
+  grid.setAttribute('role', 'group'); bindAttribute(grid, 'aria-label', 'common.month');
   header.append(previous, heading, next); panel.append(header, grid); root.append(input, icon, panel);
 
-  function update() {
+  function update(notify = true) {
     const [selectedYear, selectedMonth] = selected.split('-');
-    input.value = selectedMonth ? `${months[Number(selectedMonth) - 1]} ${selectedYear}` : selectedYear || '';
-    input.removeAttribute('aria-invalid'); input.classList.remove('error'); input.removeAttribute('title');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.value = selectedMonth ? `${monthNames('long')[Number(selectedMonth) - 1]} ${selectedYear}` : selectedYear || '';
+    if (notify) { input.removeAttribute('aria-invalid'); input.classList.remove('error'); input.removeAttribute('title'); }
+    if (notify) { input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }
   }
   function choose(selectedYear, month) {
     const limit = currentPeriod();
@@ -66,13 +65,13 @@ export function createMonthYearPicker({ name, value = '', label, preservePrecisi
     const hadFocus = panel.contains(document.activeElement);
     const limit = currentPeriod(), lastYear = limit.year;
     heading.textContent = yearView ? `${pageStart}–${Math.min(lastYear, pageStart + 11)}` : String(year);
-    heading.setAttribute('aria-label', yearView ? 'Ընտրել ամիսը' : `${year}՝ ընտրել տարին`);
-    previous.setAttribute('aria-label', yearView ? 'Նախորդ տարիները' : 'Նախորդ տարի');
-    next.setAttribute('aria-label', yearView ? 'Հաջորդ տարիները' : 'Հաջորդ տարի');
+    bindAttribute(heading, 'aria-label', yearView ? 'common.chooseMonth' : 'common.chooseYear', {year});
+    bindAttribute(previous, 'aria-label', yearView ? 'common.previousYears' : 'common.previousYear');
+    bindAttribute(next, 'aria-label', yearView ? 'common.nextYears' : 'common.nextYear');
     previous.disabled = yearView ? pageStart <= firstYear : year <= firstYear;
     next.disabled = yearView ? pageStart + 11 >= lastYear : year >= lastYear;
-    grid.setAttribute('aria-label', yearView ? 'Տարի' : 'Ամիս');
-    const choices = yearView ? Array.from({ length: Math.min(12, lastYear - pageStart + 1) }, (_, i) => pageStart + i) : shortMonths;
+    bindAttribute(grid, 'aria-label', yearView ? 'common.year' : 'common.month');
+    const choices = yearView ? Array.from({ length: Math.min(12, lastYear - pageStart + 1) }, (_, i) => pageStart + i) : monthNames('short');
     grid.replaceChildren(...choices.map((text, index) => {
       const choice = button(String(text), 'profile-month-choice', () => {
         if (yearView) { year = text; yearView = false; render(); focusChoice(); }
@@ -81,7 +80,7 @@ export function createMonthYearPicker({ name, value = '', label, preservePrecisi
       choice.disabled = !yearView && year === limit.year && index > limit.month;
       choice.dataset.index = index;
       choice.setAttribute('aria-pressed', String(yearView ? Number(selected.slice(0, 4)) === text : selected.slice(0, 7) === `${year}-${String(index + 1).padStart(2, '0')}`));
-      if (!yearView) choice.setAttribute('aria-label', `${months[index]} ${year}`);
+      if (!yearView) choice.setAttribute('aria-label', `${monthNames('long')[index]} ${year}`);
       return choice;
     }));
     if (!panel.hidden) {
@@ -151,6 +150,13 @@ export function createMonthYearPicker({ name, value = '', label, preservePrecisi
   root.addEventListener('focusout', event => {
     if (event.relatedTarget) { if (!root.contains(event.relatedTarget)) close(); }
     else setTimeout(() => { if (!root.contains(document.activeElement)) close(); }, 0);
+  });
+  const unsubscribe = onLanguageChange(() => {
+    if (!root.isConnected) { unsubscribe(); return; }
+    const focusedIndex = document.activeElement?.dataset.index;
+    panel.setAttribute('aria-label', t('common.monthYearDialog', { label: labelKey ? t(labelKey) : label }));
+    update(false); render();
+    if (focusedIndex !== undefined && !panel.hidden) grid.querySelector(`[data-index="${focusedIndex}"]`)?.focus({preventScroll:true});
   });
   update();
   return { root, el: input, get: () => selected || null, setDisabled(disabled) { input.disabled = disabled; if (disabled) close(); } };

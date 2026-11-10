@@ -87,7 +87,7 @@ try {
   await open(); assert.equal(await page.locator('[data-activity-items] a').count(), 20, 'History survives navigation');
   await page.locator('[data-activity-close]').click();
   await page.evaluate(async () => { const { mockControls } = await import('/js/data/client.js'); await (await mockControls()).failNext('notifications.history', 'NETWORK', 'History test error'); });
-  await open(); await page.locator('[data-activity-status]').getByText('History test error', { exact: true }).waitFor();
+  await open(); await page.locator('[data-activity-status]').getByText(await page.evaluate(async()=>{const {t}=await import('/js/i18n/runtime.js');return t('errors.NETWORK');}), { exact: true }).waitFor();
   await page.locator('[data-activity-status] button').click(); await page.waitForFunction(() => !document.querySelector('[data-activity-status]').textContent);
 
   const pages = ['events.html', target, 'forum.html', 'topic.html?id=topic-1', 'new-topic.html', 'profile.html', 'user.html?id=2', 'search.html', 'settings.html', 'help.html', 'privacy.html', 'terms.html', 'message.html?room=room-2'];

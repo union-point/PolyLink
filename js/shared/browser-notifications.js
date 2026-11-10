@@ -1,9 +1,12 @@
+import { t } from '../i18n/runtime.js';
+import { DataError } from '../data/errors.js';
+export const notificationMessageKey = kind => ({ DIRECT_MESSAGE:'common.notificationDirect', FORUM_REPLY:'common.notificationForum', POST_COMMENT:'common.notificationPost' })[kind] || 'common.notifications';
 const preference=user=>`polylink.notifications.${user}`;
 export function browserNotificationsEnabled(user){try{return localStorage.getItem(preference(user))==='true';}catch{return false;}}
 export async function enableBrowserNotifications(user,enabled){
   if(enabled){
-    if(!('Notification' in window)||!navigator.locks)throw new Error('Այս դիտարկիչը չի աջակցում ծանուցումները։');
-    if(await Notification.requestPermission()!=='granted')throw new Error('Դիտարկիչում ծանուցումների թույլտվությունը մերժված է։');
+    if(!('Notification' in window)||!navigator.locks)throw new DataError('UNSUPPORTED','common.notificationsUnsupported');
+    if(await Notification.requestPermission()!=='granted')throw new DataError('FORBIDDEN','common.notificationsDenied');
   }
   localStorage.setItem(preference(user),String(enabled));localStorage.removeItem(`${preference(user)}.cursor`);
 }
@@ -32,7 +35,7 @@ export function createBrowserPresentation(user){
           const target=notificationTarget(item);if(!target)continue;
           const key=item.kind==='DIRECT_MESSAGE'?item.roomId:item.kind==='FORUM_REPLY'?`forum:${item.topicId}`:`post:${item.postId}`;
           const tag=item.kind==='DIRECT_MESSAGE'?`polylink-chat-${item.roomId}`:item.kind==='FORUM_REPLY'?`polylink-forum-${item.topicId}`:`polylink-post-${item.postId}`;
-          shown.get(key)?.close();const notification=new Notification(item.title,{body:item.body,tag});if(item.kind==='DIRECT_MESSAGE')notification.sequence=item.sequence;shown.set(key,notification);
+          shown.get(key)?.close();const notification=new Notification(item.title,{body:t(notificationMessageKey(item.kind)),tag});if(item.kind==='DIRECT_MESSAGE')notification.sequence=item.sequence;shown.set(key,notification);
           notification.onclick=()=>{window.focus();location.href=target;notification.close();};
         }
         // Never regress the cross-tab watermark when an older tab finishes later.
