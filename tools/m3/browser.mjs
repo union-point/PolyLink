@@ -66,12 +66,12 @@ try{
     await ready(p);assert(!(await user(p)).cryptoLocked);assert((await messages(p)).length>=5);assert.equal(workers,0,'Browser restart must use only the validated device copy');console.log('M3 persistent browser restart passed.');
   }else if(phase==='password'){
     await ready(p,'settings.html');await p.locator('#edit-password-btn').waitFor();
-    await p.waitForFunction(()=>typeof document.querySelector('[data-setting="language"]')?.onchange==='function');
+    await p.waitForFunction(()=>typeof document.querySelector('[data-setting="isProfilePublic"]')?.onchange==='function'&&!document.querySelector('body > [inert]'));
     const languageSaved=p.waitForResponse(response=>response.url()===api+'/settings'&&response.request().method()==='PATCH');
     await p.locator('[data-setting="language"]').selectOption('en');
     const savedLanguage=await languageSaved;assert.equal(savedLanguage.status(),200);assert.equal((await savedLanguage.json()).language,'en');
     await p.waitForFunction(()=>!document.querySelector('[data-setting="language"]').disabled);
-    await p.reload();await p.waitForFunction(()=>document.querySelector('[data-setting="language"]')?.value==='en'&&typeof document.querySelector('[data-setting="language"]')?.onchange==='function');
+    await p.reload();await p.waitForFunction(()=>document.querySelector('[data-setting="language"]')?.value==='en'&&typeof document.querySelector('[data-setting="isProfilePublic"]')?.onchange==='function'&&!document.querySelector('body > [inert]'));
     assert.equal(await p.locator('[data-setting="language"]').inputValue(),'en');
     assert.equal(await p.locator('html').getAttribute('lang'),'en');
     assert.equal(await p.locator('[data-setting="language"] option[value="ru"]').count(),0);
