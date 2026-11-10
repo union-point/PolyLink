@@ -23,7 +23,7 @@ try{
     await page.locator('#register-form [type=submit]').click();await page.waitForURL('**/profile_info.html');await page.locator('#profile-fields:not([disabled])').waitFor();
     assert.equal(await page.evaluate(async()=>{const {auth}=await import('/js/services/index.js');return auth.me();}),null);
     await page.locator(`[name=role][value=${role}]`).check();assert.equal(await page.locator('#firstName,#lastName').count(),0);
-    assert.equal(await page.getByLabel('Ֆակուլտետ/ինստիտւտ', {exact:true}).getAttribute('required'), '');
+    assert.equal(await page.locator('#instituteId').getAttribute('required'), '');
     await page.locator('#save-profile').click();await page.locator('#instituteId[aria-invalid=true]').waitFor();
     await page.locator('#instituteId-trigger').click();await page.locator('#instituteId-option-1').click();
     if(role==='graduate') {await page.locator('#diplomaNumber').fill(email+'-wrong');await page.locator('#specializationId-trigger').click();await page.locator('#specializationId-option-1').click();await page.locator('#startYear').fill('2021');await page.locator('#endYear').fill('2025');}
