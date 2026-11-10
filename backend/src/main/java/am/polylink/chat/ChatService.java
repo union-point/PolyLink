@@ -682,8 +682,13 @@ public class ChatService {
     }
 
     public Map<String, Object> upload(int caller, UUID room, UUID id, byte[] bytes) {
-        if (bytes == null || bytes.length < 17 || bytes.length > 5242896)
-            throw AuthFailure.invalid();
+        if (bytes != null && bytes.length > 5242896)
+            throw new AuthFailure(
+                    413,
+                    "PAYLOAD_TOO_LARGE",
+                    "The encrypted image exceeds the supported size.",
+                    "errors.PAYLOAD_TOO_LARGE");
+        if (bytes == null || bytes.length < 17) throw AuthFailure.invalid();
         byte[] digest = Secrets.digest(bytes);
         return transaction(
                 () -> {
