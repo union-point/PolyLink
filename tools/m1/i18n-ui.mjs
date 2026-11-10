@@ -46,6 +46,22 @@ try {
     assert.equal(await page.locator('[data-setting=language] option[value=ru]').count(), 0);
     await switchTo('hy');
   }
+  for (const width of [390,768]) {
+    await page.setViewportSize({width,height:900});
+    for (const path of memberPages) {
+      await page.goto(`${origin}/${path}`); await ready(); await switchTo('en');
+      const layout = await page.evaluate(() => {
+        const header=document.querySelector('.header').getBoundingClientRect();
+        const body=document.querySelector('body > .settings-container,body > .profile-container,body > main.container,body > .container,main');
+        const control=document.querySelector('[data-language-switcher]').getBoundingClientRect();
+        return { header:header.bottom,content:body.getBoundingClientRect().top,width:innerWidth,scroll:document.documentElement.scrollWidth,controlLeft:control.left,controlRight:control.right };
+      });
+      assert(layout.content >= layout.header-1,`${path} ${width}: header clears page content ${JSON.stringify(layout)}`);
+      assert(layout.scroll <= layout.width+1,`${path} ${width}: translated layout does not overflow ${JSON.stringify(layout)}`);
+      assert(layout.controlLeft>=0 && layout.controlRight<=width,`${path} ${width}: language control stays reachable`);
+    }
+  }
+  await page.setViewportSize({width:1280,height:900});
   await page.goto(`${origin}/settings.html`); await ready();
   assert.equal(await page.evaluate(async () => {
     const { transaction } = await import('/js/data/mock/store.js');

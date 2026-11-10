@@ -360,3 +360,14 @@ body {
   background-color: var(--border-color);
   color: var(--primary-blue);
 }
+/* Let localized category labels and dates wrap within narrow cards. */
+@media (max-width:600px) {
+  .topics { grid-template-columns:minmax(0,1fr); min-width:0; }
+  .topic { box-sizing:border-box; min-width:0; width:100%; }
+  .topic-header { flex-wrap:wrap; }
+  .topic-header h3 { flex:1 1 100%; min-width:0; overflow-wrap:anywhere; }
+  .topic-badge { max-width:100%; box-sizing:border-box; }
+  .topic-meta { flex-wrap:wrap; min-width:0; }
+  .filter-section { flex-wrap:wrap; }
+  .filter-section select { min-width:0; max-width:100%; width:100%; }
+}
