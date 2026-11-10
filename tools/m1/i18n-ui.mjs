@@ -20,12 +20,8 @@ async function ready(target = page) {
     throw error;
   }
   await target.waitForFunction(() => !document.querySelector('body > [inert]'));
-  await target.evaluate(async () => {
-    await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(link => link.sheet ? Promise.resolve() : new Promise(resolve => {
-      link.addEventListener('load',resolve,{once:true}); link.addEventListener('error',resolve,{once:true});
-    })));
-    await document.fonts.ready;
-  });
+  await target.waitForFunction(() => [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.disabled || link.sheet),null,{timeout:10000});
+  await target.evaluate(() => document.fonts.ready);
 }
 async function switchTo(language, target = page) {
   await target.locator('[data-language-switcher]').selectOption(language);
@@ -98,10 +94,12 @@ try {
     window.restoreSettingsUpdate=settings.update;
     settings.update=async()=>{throw new Error('offline');};
   });
+  const previousHeaderHeight=await page.locator('.header').evaluate(header=>header.getBoundingClientRect().height);
   await page.locator('[data-language-switcher]').selectOption('en');
   await page.locator('[data-language-status]').waitFor({state:'visible'});
   assert.equal(await page.locator('html').getAttribute('lang'),'hy');
   assert.equal(await page.locator('[data-setting=language]').inputValue(),'hy');
+  assert.equal(await page.locator('.header').evaluate(header=>header.getBoundingClientRect().height),previousHeaderHeight,'Save failure feedback must not resize navigation');
   await page.evaluate(async()=>{const {settings}=await import('/js/services/index.js');settings.update=window.restoreSettingsUpdate;});
   await page.goto(`${origin}/register.html`); await ready(); await switchTo('en');
   assert.equal(await page.evaluate(async () => {
