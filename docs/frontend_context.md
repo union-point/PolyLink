@@ -1,6 +1,6 @@
 # PolyLink frontend context
 
-Reviewed 29 October 2026 against the current source. PolyLink is an Armenian-language, static multi-page frontend using native ES modules. No frontend framework or build step is required for manual use. A real Java/Spring Boot backend now implements identity, encrypted messaging, account settings, the career forum and announcements/comments; profile editing, education/certificates and managed images support HTTP and mock providers.
+Localization updated 10 November 2026. PolyLink is an Armenian/English, static multi-page frontend using native ES modules. No frontend framework or build step is required for manual use. A real Java/Spring Boot backend now implements identity, encrypted messaging, account settings, the career forum and announcements/comments; profile editing, education/certificates and managed images support HTTP and mock providers.
 
 ## Architecture and provider boundary
 
@@ -70,7 +70,7 @@ Ordinary DTO normalization accepts bare/data envelopes, requires list arrays and
 
 [Approved decisions](settings_decisions.md) and [settings API](settings_backend.md) supersede the older mock assumptions.
 
-- Eight preference fields are patched strictly; `twoFactorEnabled` is changed through a password-authorized security action. Email disclosure defaults off; notification preferences default on. Language stores `hy/en/ru`, while the effective interface remains Armenian with an explicit fallback explanation. Theme stays browser-local.
+- Eight preference fields are patched strictly; `twoFactorEnabled` is changed through a password-authorized security action. Email disclosure defaults off; notification preferences default on. Language supports `hy/en`, updates interface bindings in place, and follows the saved account preference after login. V23 converts existing Russian preferences to Armenian. Theme stays browser-local.
 - Email changes require the password and a new-address code; when email factor is enabled, an old-address code precedes it. The address changes only after verification; sessions remain valid. Replacement requests invalidate previous codes. No old-mailbox bypass is offered.
 - Browser notifications require an explicit local opt-in, browser permission and Web Locks. Polling runs every 15 seconds with backoff and coordinates tabs. It stops when site tabs close; there is no background Web Push. Message notifications contain a sender name and generic label, not plaintext. Direct messages, forum replies and post comments produce live notification events. One shared activity source also loads retained post-comment history independently of browser permission/Web Locks. New-announcement delivery remains deferred. See [posts implementation](posts_implementation.md).
 - Full export requires the password and a short-lived session-bound header grant. The browser builds a ZIP with JSON and separate files, decrypting own messages/images locally. The source limit is 100 MiB; missing or undecryptable items are recorded in `manifest.json`. Reads are paginated live reads, not a point-in-time snapshot. Legacy external file URLs remain references with explicit unavailability reporting.
@@ -86,11 +86,11 @@ Mock validation includes names ≤100, titles ≤255, rich text ≤20,000 visibl
 
 ## Running and verification
 
-Follow the [root setup](../README.md) and [backend setup](../backend/README.md), apply migrations explicitly through V22 with reviewed historical forum/posts timestamps, and select `http` to use real services. Serve with `python3 server.py --port 8001`; use `localhost` consistently for frontend, cookies and API configuration. Use separate browser profiles for different accounts. Frontend-only mock use needs no API server.
+Follow the [root setup](../README.md) and [backend setup](../backend/README.md), apply migrations explicitly through V23 with reviewed historical forum/posts timestamps, and select `http` to use real services. Serve with `python3 server.py --port 8001`; use `localhost` consistently for frontend, cookies and API configuration. Use separate browser profiles for different accounts. Frontend-only mock use needs no API server.
 
 [Settings acceptance recorded on 24 October](settings_backend.md) reports nine database-free backend tests, 42 integration tests, 41 contract/client tests and M1–M6 browser phases passing. These are recorded results, not checks rerun for this documentation update. Messenger checks cover HTTP/mock controls and mobile layouts; OS notification presentation and native macOS execution are not established by those results.
 
-Remaining work includes reference-data administration, translation catalogs, background notification delivery, old-mailbox recovery and M7 production restore/retention gates. Keep selectors stable in the existing HTML, retain sanitization around legacy `document.execCommand`, and use milestone documents for detailed crypto/transport contracts.
+Remaining work includes reference-data administration, additional interface languages, background notification delivery, old-mailbox recovery and M7 production restore/retention gates. Keep selectors stable in the existing HTML, retain sanitization around legacy `document.execCommand`, and use milestone documents for detailed crypto/transport contracts.
 
 
 ## Implemented forum
@@ -100,3 +100,11 @@ Remaining work includes reference-data administration, translation catalogs, bac
 The forum implementation was additionally verified on 24 October 2026 with the full suite: 12 local-tool tests, 48 client/contract tests, 11 backend unit tests, 48 SQL integration tests, existing M1–M6 browser phases and live/mock forum browsers. See the forum verification record for the exact scope and platform limits.
 
 The 29 October posts implementation and its focused/full acceptance evidence are documented in [posts implementation](posts_implementation.md).
+
+## Interface localization
+
+`js/i18n/runtime.js` owns catalogs, explicit text/attribute/format bindings, safe interpolation, plural forms and locale-aware dates. `js/i18n/preferences.js` owns the language selectors and account/browser preference precedence. Catalogs are split by language and feature; see [translation authoring](localization.md).
+
+The header and authentication/enrollment language controls use the same saved preference as Settings. Changes never reload, refetch page data, replace editors or alter content. Only explicitly marked interface nodes are translated. Unknown API prose receives safe localized feedback through `shared/auth-messages.js`; optional message/field keys preserve actionable validation details. Armenian date/month/relative-time fallbacks cover browsers without Armenian ICU support.
+
+Help, Terms, Privacy, system emails, developer tools, personal content and academic reference names retain their existing language. No frontend dependency or build step is added.

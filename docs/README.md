@@ -11,6 +11,7 @@ Start with the [project quickstart](../README.md). This index separates current 
 | [OpenBao runbook](../infra/openbao/README.md) | Operator custody, unseal and Transit operations. |
 | [Live testing](../LIVE_TESTING.md) | Manual account, messaging and recovery checks. |
 | [Backend architecture](backend_design_context.md) | Implemented capabilities and schema evolution. |
+| [Interface localization](localization.md) | Armenian/English scope, preference behavior, catalogs and verification. |
 | [Frontend architecture](frontend_context.md) | Page ownership, provider boundaries and HTTP limitations. |
 | [Profile API](profile_implementation.md) | Editing, education/certificates, public images, export and lifecycle. |
 | [Profile modules](../js/profile/README.md) | Profile controller responsibilities. |

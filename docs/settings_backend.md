@@ -4,13 +4,13 @@ Product authority: [approved settings decisions](settings_decisions.md). For pub
 
 ## Deployment
 
-Apply V10 and V11 explicitly through SchemaCommand using the existing migration workflow and a verified backup. Application startup never migrates the database. Use the matching backend after migration. Settings and export require `IDENTITY_ENABLED=true`; messenger event production requires `MESSENGER_ENABLED=true`. SMTP is required for verification, security notices and activity emails. No Web Push credentials are needed.
+Apply migrations through V23 explicitly through SchemaCommand using the existing migration workflow and a verified backup. Application startup never migrates the database. Use the matching backend after migration. Settings and export require `IDENTITY_ENABLED=true`; messenger event production requires `MESSENGER_ENABLED=true`. SMTP is required for verification, security notices and activity emails. No Web Push credentials are needed.
 
-V10 preserves visibility/language and existing notification values, fills missing preferences, adds email disclosure (off), Russian, staged email changes and notification queues. V11 adds Armenian on fresh installations and session-bound export grants. New accounts use Armenian.
+V10 preserves visibility/language and existing notification values, fills missing preferences, adds email disclosure (off), Russian, staged email changes and notification queues. V11 adds Armenian on fresh installations and session-bound export grants. V23 converts Russian account preferences to Armenian without deleting language reference rows or content. New registrations use their optional `language` selection, defaulting to Armenian.
 
 ## API
 
-- `GET /settings`, `PATCH /settings`: eight mutable preference fields (including default-on `postCommentNotifications` from V18); `twoFactorEnabled` is read-only here. Unknown fields, nulls and boolean coercion are rejected. Theme and browser opt-in remain local.
+- `GET /settings`, `PATCH /settings`: eight mutable preference fields (including default-on `postCommentNotifications` from V18); `twoFactorEnabled` is read-only here. Unknown fields, nulls and boolean coercion are rejected. The `language` field accepts only `hy` and `en`; rejected saves leave the active interface unchanged. Theme and browser opt-in remain local.
 - `POST /account/email-change/start`: `email`, `loginSecret`, `expectedCredential`. Return `status: challenge`, `requestId`, `stage: OLD|NEW`, `expiresAt`, `resendAfter`.
 - `POST /account/email-change/verify`: `requestId`, `code`. OLD verification advances to NEW; NEW verification completes with the new email. New requests supersede old requests; email changes preserve sessions and crypto versions.
 - `POST /account/email-change/resend`: `requestId`; 60-second cooldown, 10-minute code expiry, five failed attempts per stage. Account rate limits additionally bound issuance and verification.

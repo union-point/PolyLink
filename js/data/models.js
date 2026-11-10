@@ -32,7 +32,7 @@
  * @typedef {{id:string,roomId:string,sender:Author,text:string,createdAt:string,
  * attachment:{url:string,name:string,type:string}|null}} Message
  * @typedef {{isProfilePublic:boolean,showEmail:boolean,twoFactorEnabled:boolean,
- * language:string,emailEnabled:boolean,newListingNotifications:boolean,
+ * language:'hy'|'en',emailEnabled:boolean,newListingNotifications:boolean,
  * forumReplyNotifications:boolean,directMessageNotifications:boolean,postCommentNotifications:boolean}} Settings
  * @typedef {{status:'enrollment',next?:string}|{status:'authenticated',user:User}|{status:'challenge',challengeId:string,
  * expiresAt?:number,resendAfter?:number}} LoginResult

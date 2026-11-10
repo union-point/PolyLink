@@ -115,3 +115,7 @@ Two additional departments (`Ծրագրային համակարգերի ամբի�
 Validated on Linux with JDK 25: Maven verification, migrations V1–V22 and seed on a uniquely named disposable SQL Server database, all eleven catalogs compared field by field against the reviewed snapshot (allowing only the translations and three fixture selectors), foreign-key/check constraints, synthetic identity links, and rejection of a second run. macOS execution is not separately verified.
 
 Verified, admitted accounts can recover a forgotten password before their first login. Email-code recovery replaces only credentials while no vault or identity exists, revokes previous sessions and competing operations, and leaves automatic key setup to the recovered login. Accounts with existing keys continue through vault-preserving recovery.
+
+## Registration interface language
+
+`POST /auth/register` accepts optional `language: "hy" | "en"`. Omission uses Armenian; unsupported values are rejected. The browser passes the selected interface language and stores it with the newly created account without changing registration, eligibility or mail-delivery semantics. Verification/recovery emails retain their existing templates. Interface controls on the restricted enrollment page use the browser language until an admitted application session can load account settings.

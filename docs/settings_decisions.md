@@ -46,8 +46,10 @@ Authorization policy addition approved on 24 October 2026: the proposed new emai
 
 ## Language, defaults and theme
 
-- Store `hy`, `en` and `ru` as supported language preference codes. Translation work is separate from the settings backend; until translations ship, the effective interface remains Armenian and the UI explicitly explains that fallback.
-- New accounts default to `hy`; preserve existing users' saved language preferences.
+- The interface supports `hy` and `en` (decision updated 10 November 2026). Russian is postponed: V23 converts existing Russian preferences to Armenian while retaining reference rows and user content. Reject new Russian preference writes.
+- First visits default to Armenian. Before login, remember the browser choice. After login, the account preference takes precedence; changing it saves before the interface switches. Cache by account and synchronize tabs without reloading.
+- Registration accepts an optional `language` (`hy` or `en`), defaulting to `hy` when omitted. New accounts inherit the language selected on registration. Preserve existing Armenian and English account preferences.
+- Translate all application/authentication screens and website/browser notification descriptions. Preserve user content, personal names, official academic names and unknown/custom reference labels. Help, Terms, Privacy, emails and developer tools remain outside this translation release.
 - New profiles default to public. Preserve existing profile visibility. Email disclosure defaults to disabled as approved above.
 - Theme remains local to each browser and is not synchronized through the account.
 
