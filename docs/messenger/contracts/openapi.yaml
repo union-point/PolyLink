@@ -1336,48 +1336,6 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
-  /chat/direct:
-    post:
-      operationId: openDirect
-      deprecated: true
-      description: Unique unordered pair. Never self. Reopening retains caller history
-        cutoff; race returns winning room. A caller-owned block returns DIRECT_BLOCKED_BY_YOU
-        (also for mutual blocks); otherwise a peer block returns DIRECT_UNAVAILABLE.
-        Both use HTTP 403 without changing room visibility.
-      security:
-      - bearer: []
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Room'
-          headers:
-            Cache-Control:
-              schema:
-                const: no-store
-              description: Sensitive responses are never cached.
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '404':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-        '429':
-          $ref: '#/components/responses/Error'
-        '503':
-          $ref: '#/components/responses/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DirectRequest'
   /chat/direct/{userId}:
     parameters:
     - name: userId
@@ -2740,14 +2698,6 @@ components:
       - operationId
       - vaultKey
       - bundle
-    DirectRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        userId:
-          $ref: '#/components/schemas/Id'
-      required:
-      - userId
     Author:
       type: object
       additionalProperties: false

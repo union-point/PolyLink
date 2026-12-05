@@ -31,12 +31,6 @@ public class ChatController {
         return sessions.require(request).account().id();
     }
 
-    @PostMapping("/chat/direct")
-    public Map<String, Object> direct(
-            @RequestBody ChatDtos.Direct input, HttpServletRequest request) {
-        return chat.direct(user(request), input.userId());
-    }
-
     @GetMapping("/chat/direct/{userId}")
     public Map<String, Object> directContact(
             @PathVariable String userId,

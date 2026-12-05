@@ -58,6 +58,21 @@ class ChatIT {
         return a;
     }
 
+    String existingEmptyDirect(IdentityIT.Enrolled a, IdentityIT.Enrolled b) {
+        var room = UUID.randomUUID();
+        db.update(
+                "INSERT messaging.Rooms(RoomId,IsGroup,Closed,MembershipVersion,LastSequence,CreatedAt) VALUES (?,0,0,1,0,SYSDATETIMEOFFSET())",
+                room);
+        db.update(
+                "INSERT messaging.DirectPairs VALUES (?,?,?)",
+                Math.min(a.id(), b.id()),
+                Math.max(a.id(), b.id()),
+                room);
+        for (int user : List.of(a.id(), b.id()))
+            db.update("INSERT messaging.Participants VALUES (?,?,1,0,0,0,0)", room, user);
+        return room.toString();
+    }
+
     JsonNode activate(IdentityIT.Enrolled a, String room) throws Exception {
         var snapshot =
                 a.browser().json(a.browser().get("/chat/rooms/" + room + "/keys")).path("snapshot");
@@ -131,6 +146,9 @@ class ChatIT {
         var b = configured();
         String contact = "/chat/direct/" + b.id();
         String room = UUID.randomUUID().toString();
+        assertThat(a.browser().post("/chat/direct", Map.of("userId", "" + b.id())).statusCode())
+                .isEqualTo(403);
+        assertThat(a.browser().get("/chat/direct/" + a.id()).statusCode()).isEqualTo(400);
         var lookup = a.browser().json(a.browser().get(contact + "?roomId=" + room));
         assertThat(lookup.path("roomId").isNull()).isTrue();
         assertThat(lookup.path("visible").asBoolean()).isFalse();
@@ -194,30 +212,12 @@ class ChatIT {
     }
 
     @Test
-    void directUniquenessAuthorizationOfflineHistoryAndDurableRetries() throws Exception {
+    void directAuthorizationOfflineHistoryAndDurableRetries() throws Exception {
         var a = configured();
         var b = configured();
         var outsider = configured();
         try (var pool = Executors.newFixedThreadPool(4)) {
-            var futures = new ArrayList<Future<String>>();
-            for (int i = 0; i < 4; i++)
-                futures.add(
-                        pool.submit(
-                                () -> {
-                                    var browser = fixture.new Browser();
-                                    browser.access = a.browser().access;
-                                    var response =
-                                            browser.post(
-                                                    "/chat/direct", Map.of("userId", "" + b.id()));
-                                    assertThat(response.statusCode())
-                                            .as(response.body())
-                                            .isEqualTo(200);
-                                    return browser.json(response).path("id").asText();
-                                }));
-            String room = futures.getFirst().get(10, TimeUnit.SECONDS);
-            for (var future : futures) assertThat(future.get()).isEqualTo(room);
-            assertThat(a.browser().post("/chat/direct", Map.of("userId", "" + a.id())).statusCode())
-                    .isEqualTo(400);
+            String room = existingEmptyDirect(a, b);
             String path = "/chat/rooms/" + room;
             for (String suffix : List.of("/keys", "/messages"))
                 assertThat(outsider.browser().get(path + suffix).statusCode()).isEqualTo(404);
@@ -346,11 +346,7 @@ class ChatIT {
     void commitOrderAndExclusiveCatchupNeverSkipAnAllocatedSequence() throws Exception {
         var a = configured();
         var b = configured();
-        String room =
-                a.browser()
-                        .json(a.browser().post("/chat/direct", Map.of("userId", "" + b.id())))
-                        .path("id")
-                        .asText();
+        String room = existingEmptyDirect(a, b);
         var snapshot = activate(a, room);
         var first = mapper.convertValue(packet(snapshot), ChatDtos.Send.class);
         var second = mapper.convertValue(packet(snapshot), ChatDtos.Send.class);

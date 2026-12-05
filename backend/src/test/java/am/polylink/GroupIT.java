@@ -325,8 +325,7 @@ class GroupIT {
         assertThat(exported.path("items").size()).isEqualTo(1);
         assertThat(exported.path("items").get(0).path("sender").path("id").asText())
                 .isEqualTo("" + a.id());
-        String direct =
-                json(a, "POST", "/chat/direct", Map.of("userId", "" + b.id())).path("id").asText();
+        String direct = fixture.existingEmptyDirect(a, b);
         assertThat(
                         a.browser()
                                 .post(

@@ -7,12 +7,6 @@ import java.util.*;
 public final class ChatDtos {
     private ChatDtos() {}
 
-    public record Direct(String userId) {
-        public Direct {
-            user(userId);
-        }
-    }
-
     public record Versions(String membership, String roomKey) {
         public Versions {
             if (counter(membership) < 1) throw AuthFailure.invalid();

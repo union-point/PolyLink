@@ -143,7 +143,6 @@ public class SecurityConfiguration {
                         authorize
                                 .requestMatchers(
                                         HttpMethod.POST,
-                                        "/chat/direct",
                                         "/chat/direct/*/messages",
                                         "/chat/groups",
                                         "/chat/groups/prepare",

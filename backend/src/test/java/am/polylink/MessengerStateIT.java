@@ -45,13 +45,6 @@ class MessengerStateIT {
         db.update("DELETE auth.RateLimits");
     }
 
-    String direct(IdentityIT.Enrolled a, IdentityIT.Enrolled b) throws Exception {
-        return a.browser()
-                .json(a.browser().post("/chat/direct", Map.of("userId", "" + b.id())))
-                .path("id")
-                .asText();
-    }
-
     HttpResponse<byte[]> binary(IdentityIT.Enrolled a, String path, String id, byte[] bytes)
             throws Exception {
         var request =
@@ -81,7 +74,7 @@ class MessengerStateIT {
         var a = fixture.configured();
         var b = fixture.configured();
         var outsider = fixture.configured();
-        String room = direct(a, b), path = "/chat/rooms/" + room;
+        String room = fixture.existingEmptyDirect(a, b), path = "/chat/rooms/" + room;
         var snapshot = fixture.activate(a, room);
         String id = UUID.randomUUID().toString();
         byte[] bytes = new byte[5242896];
@@ -124,23 +117,14 @@ class MessengerStateIT {
         assertThat(visible.size()).isEqualTo(1);
         assertThat(visible.get(0).path("sequence").asText()).isEqualTo("2");
         assertThat(list(a).size()).isEqualTo(1);
-        assertThat(
-                        a.browser()
-                                .json(
-                                        a.browser()
-                                                .post(
-                                                        "/chat/direct",
-                                                        Map.of("userId", "" + b.id())))
-                                .path("historyCutoff")
-                                .asText())
-                .isEqualTo("1");
+        assertThat(list(a).get(0).path("historyCutoff").asText()).isEqualTo("1");
     }
 
     @Test
     void readMarkersAreMonotonicAndBlocksAreBilateralOnlyForDirectRooms() throws Exception {
         var a = fixture.configured();
         var b = fixture.configured();
-        String room = direct(a, b), path = "/chat/rooms/" + room;
+        String room = fixture.existingEmptyDirect(a, b), path = "/chat/rooms/" + room;
         var snapshot = fixture.activate(a, room);
         for (int i = 0; i < 3; i++)
             assertThat(a.browser().post(path + "/messages", fixture.packet(snapshot)).statusCode())
@@ -194,26 +178,28 @@ class MessengerStateIT {
     void hiddenDirectReportsOwnBlockBeforeGenericUnavailability() throws Exception {
         var a = fixture.configured();
         var b = fixture.configured();
-        String room = direct(a, b);
+        String room = fixture.existingEmptyDirect(a, b);
         assertThat(put(a, "/chat/blocks/" + b.id(), Map.of("enabled", true))).isEqualTo(204);
         assertThat(a.browser().post("/chat/rooms/" + room + "/hide", Map.of()).statusCode())
                 .isEqualTo(200);
-        var own = a.browser().post("/chat/direct", Map.of("userId", "" + b.id()));
+        var own = a.browser().get("/chat/direct/" + b.id());
         assertThat(own.statusCode()).isEqualTo(403);
         assertThat(a.browser().json(own).path("code").asText()).isEqualTo("DIRECT_BLOCKED_BY_YOU");
-        var peer = b.browser().post("/chat/direct", Map.of("userId", "" + a.id()));
+        var peer = b.browser().get("/chat/direct/" + a.id());
         assertThat(peer.statusCode()).isEqualTo(403);
         assertThat(b.browser().json(peer).path("code").asText()).isEqualTo("DIRECT_UNAVAILABLE");
         assertThat(put(b, "/chat/blocks/" + a.id(), Map.of("enabled", true))).isEqualTo(204);
-        var mutual = a.browser().post("/chat/direct", Map.of("userId", "" + b.id()));
+        var mutual = a.browser().get("/chat/direct/" + b.id());
         assertThat(a.browser().json(mutual).path("code").asText())
                 .isEqualTo("DIRECT_BLOCKED_BY_YOU");
         assertThat(put(a, "/chat/blocks/" + b.id(), Map.of("enabled", false))).isEqualTo(204);
-        var stillUnavailable = a.browser().post("/chat/direct", Map.of("userId", "" + b.id()));
+        var stillUnavailable = a.browser().get("/chat/direct/" + b.id());
         assertThat(a.browser().json(stillUnavailable).path("code").asText())
                 .isEqualTo("DIRECT_UNAVAILABLE");
         assertThat(put(b, "/chat/blocks/" + a.id(), Map.of("enabled", false))).isEqualTo(204);
-        assertThat(direct(a, b)).isEqualTo(room);
+        var contact = a.browser().json(a.browser().get("/chat/direct/" + b.id()));
+        assertThat(contact.path("roomId").asText()).isEqualTo(room);
+        assertThat(contact.path("visible").asBoolean()).isFalse();
     }
 
     @Test
@@ -221,7 +207,8 @@ class MessengerStateIT {
         var a = fixture.configured();
         var b = fixture.configured();
         var c = fixture.configured();
-        String first = direct(a, b), second = direct(a, c);
+        String first = fixture.existingEmptyDirect(a, b),
+                second = fixture.existingEmptyDirect(a, c);
         for (String room : List.of(first, second))
             assertThat(
                             a.browser()
@@ -246,7 +233,7 @@ class MessengerStateIT {
             throws Exception {
         var a = fixture.configured();
         var b = fixture.configured();
-        String room = direct(a, b), path = "/chat/rooms/" + room;
+        String room = fixture.existingEmptyDirect(a, b), path = "/chat/rooms/" + room;
         var snapshot = fixture.activate(a, room);
         String expired = UUID.randomUUID().toString(), id = UUID.randomUUID().toString();
         for (String object : List.of(expired, id))

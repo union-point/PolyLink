@@ -56,7 +56,7 @@ The source of truth is the implemented controllers plus the identity/encrypted c
 | Identity | `/auth/parameters`, register, email/verify, login, login/verify, challenges/resend, refresh, logout, me; `/keys/me`, `/keys/setup/prepare`, `/keys/setup/commit`. |
 | Password and recovery | `/auth/password-change/prepare`, `/commit`; `/auth/recovery/request`, `/verify`, `/status`, `/unlock`, `/prepare`, `/commit`, `/login`. |
 | Discovery/profile | `GET /search` (legacy array), `GET /search/people` (cursor page), `GET /search/filters`, `GET /users/{id}`, owner identity through `/auth/me`. Profile visibility and email disclosure are enforced by the server. |
-| Messaging | `/chat/direct`, `/chat/rooms`, room messages/keys/activation/read/mute/hide, blocks, binary attachment upload/download and own-message export. Cursor pages are processed by the encrypted client. |
+| Messaging | `/chat/direct/{userId}`, `/chat/direct/{userId}/messages`, `/chat/rooms`, room messages/keys/activation/read/mute/hide, blocks, binary attachment upload/download and own-message export. Cursor pages are processed by the encrypted client. |
 | Groups | Prepare/create, participant list/prepare/add/remove, leave, rename and owner transfer. Membership intervals bound accessible message sequences. |
 | Settings | `GET/PATCH /settings`; email-change start/verify/resend and email-factor under `/account`; `/notifications` cursor polling. |
 | Export/lifecycle | `/account/export/authorize`, `/data`, `/messages`, `/files/{id}`; `/account/deactivate`, `/account/delete`. |

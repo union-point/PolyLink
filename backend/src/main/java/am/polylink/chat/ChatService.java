@@ -145,26 +145,6 @@ public class ChatService {
             db.update("INSERT messaging.Participants VALUES (?,?,1,0,0,0,0)", room, id);
     }
 
-    public Map<String, Object> direct(int caller, String target) {
-        int peer = user(target);
-        return transaction(
-                () -> {
-                    var ids = lockDirect(caller, peer);
-                    requireDirectAvailable(caller, peer);
-                    var room = directRoom(ids);
-                    if (room == null) {
-                        room = UUID.randomUUID();
-                        createDirect(room, ids);
-                    }
-                    var row = locked(caller, room);
-                    db.update(
-                            "UPDATE messaging.Participants SET Hidden=0 WHERE RoomId=? AND UserId=?",
-                            room,
-                            caller);
-                    return summary(caller, room, row);
-                });
-    }
-
     public Map<String, Object> directContact(int caller, int peer, UUID proposed) {
         return transaction(
                 () -> {
