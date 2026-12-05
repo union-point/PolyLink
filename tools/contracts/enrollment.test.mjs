@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { universityEmail } from '../../js/data/validation.js';
+import { email } from '../../js/data/validation.js';
 import { createEnrollmentClient } from '../../js/auth/enrollment-client.js';
 import { createIdentityClient } from '../../js/auth/identity-client.js';
 import { createRecoveryClient } from '../../js/auth/recovery-client.js';
 
-test('registration email contract permits only the exact normalized domain',()=>{
-  assert.equal(universityEmail('  Person@POLYTECHNIC.AM '),'person@polytechnic.am');
-  for(const value of ['a@sub.polytechnic.am','a@polytechnic.am.evil','a@evilpolytechnic.am','a@@polytechnic.am','a b@polytechnic.am','a@polytechnic․am'])assert.throws(()=>universityEmail(value));
+test('registration normalizes addresses across domains and validates format and length',()=>{
+  assert.equal(email('  Person@POLYTECHNIC.AM '),'person@polytechnic.am');
+  assert.equal(email('  Person+Test@MAIL.EXAMPLE.TEST '),'person+test@mail.example.test');
+  for(const value of ['a@@example.test','a b@example.test','person',`${'a'.repeat(255)}@example.test`])assert.throws(()=>email(value));
 });
 test('enrollment client never restores application access and uses explicit enrollment routes',async()=>{
   const requests=[];const api={request:async request=>{requests.push(request);return {status:'enrollment'};},restore:()=>assert.fail('Enrollment cannot restore application access')};
@@ -23,7 +24,7 @@ test('pending password login returns enrollment without key setup or application
 test('registration returns restricted enrollment without retaining a password for later navigation',async()=>{
   const requests=[];const api={request:async request=>{requests.push(request);assert.equal(request.url,'/auth/register');return {status:'enrollment'};},setToken:()=>{}};
   const client=createIdentityClient(api);
-  try{assert.equal((await client.register({email:'new@polytechnic.am',password:'New password!4',firstName:'New',lastName:'Applicant',role:'graduate',language:'en'})).status,'enrollment');assert.equal(requests.length,1);assert.equal(requests[0].data.password,undefined);assert.equal(requests[0].data.language,'en');assert.equal(client.isUnlocked(),false);}finally{client.close();}
+  try{assert.equal((await client.register({email:'New@Example.Test',password:'New password!4',firstName:'New',lastName:'Applicant',role:'graduate',language:'en'})).status,'enrollment');assert.equal(requests.length,1);assert.equal(requests[0].data.email,'new@example.test');assert.equal(requests[0].data.password,undefined);assert.equal(requests[0].data.language,'en');assert.equal(client.isUnlocked(),false);}finally{client.close();}
 });
 test('pending recovery only writes enrollment credentials and does not invoke vault recovery',async()=>{
   const requests=[];const client=createRecoveryClient({request:async request=>{requests.push(request);if(request.url==='/auth/recovery/status')return {state:'ENROLLMENT',email:'pending@polytechnic.am'};assert.equal(request.url,'/auth/enrollment/password');return {status:'enrollment'};}},{finish:()=>assert.fail('Pending recovery cannot log into the application')});

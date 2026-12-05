@@ -43,7 +43,6 @@ export default {
   "errors.sameRecoveryPassword": "Մուտքագրեք այն նոր գաղտնաբառը, որն ընտրել եք վերականգնման սկզբում։",
   "errors.currentPasswordIncorrect": "Ընթացիկ գաղտնաբառը սխալ է։",
   "errors.restartSignIn": "Վավերացման ժամկետը լրացել է։ Կրկին մուտք գործեք։",
-  "errors.universityEmail": "Օգտագործեք Ձեր name@polytechnic.am էլ․ փոստի հասցեն։",
   "errors.EDIT_CONFLICT": "Բովանդակությունը փոխվել է։ Ձեր սևագիրը պահպանված է․ բեռնեք վերջին տարբերակը։",
   "errors.REQUEST_CONFLICT": "Հարցման նույնացուցիչն արդեն օգտագործվել է։ Կրկին փորձեք։",
   "errors.OWNER_TRANSFER_REQUIRED": "Հեռանալուց առաջ փոխանցեք խմբի ղեկավարումը։",

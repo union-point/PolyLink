@@ -1,15 +1,18 @@
 import { chromium } from 'playwright';
 import { isolateDecorativeAssets } from './browser-assets.mjs';
+import { checkAccountEmailCopy } from './enrollment-fixture.mjs';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,executablePath:process.env.M1_CHROMIUM||undefined});
 try{
   for(const role of ['graduate','lecturer']){
     const context=await browser.newContext();await isolateDecorativeAssets(context);
     await context.route('**/js/config.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace(/dataMode:\s*['"](?:mock|http)['"]/,'dataMode: "mock"').replace(/mockDatabase:\s*['"][^'"]+['"]/,`mockDatabase: "enrollment-${role}-${Date.now()}"`),contentType:'application/javascript'});});
-    const page=await context.newPage();await page.goto(process.env.M1_FRONTEND+'/login.html');await page.locator('#login-form').waitFor();
+    const page=await context.newPage();
+    if (role === 'graduate') await checkAccountEmailCopy(page, process.env.M1_FRONTEND);
+    else await page.goto(process.env.M1_FRONTEND+'/login.html');
     const result=await page.evaluate(async role=>{
       const {auth,search,settings,profiles}=await import('/js/services/index.js');
-      const email=`new.${role}@polytechnic.am`,password='Demo enrollment!4',firstName='Demo',lastName=role==='graduate'?'Graduate':'Lecturer';
+      const email=role==='graduate'?'new.graduate@mail.example.test':'new.lecturer@polytechnic.am',password='Demo enrollment!4',firstName='Demo',lastName=role==='graduate'?'Graduate':'Lecturer';
       const registered=await auth.register({email,password,firstName,lastName,role});
       const before=await auth.me();let denied;try{await search.people();}catch(error){denied=error.code;}
       const state=await auth.enrollment();const options=await auth.enrollmentOptions();
@@ -20,6 +23,12 @@ try{
       const login=await auth.login({email,password});const exported=await settings.get();
       const education=await profiles.education.list();if(education.length!==1||education[0].institution!=='Հայաստանի ազգային պոլիտեխնիկական համալսարան'||education[0].institute!==options.institutes[0].name)throw new Error('Enrollment education was not persisted');
       const privateFields=Object.keys(login.user).filter(key=>['enrollment','registryClaim','diplomaNumber'].includes(key));
+      const newEmail = `changed.${role}@other.example.test`;
+      const change = await settings.changeEmail({ email: newEmail, password });
+      const completed = await settings.verifyEmailChange({ requestId: change.requestId, code: '123456' });
+      if (completed.email !== newEmail) throw new Error('Mock email change did not use the external address');
+      await auth.logout();
+      await auth.login({ email: newEmail, password });
       await settings.deleteAccount({password});
       return {registered:registered.status,before,denied,mismatch,admittedWithoutSession,role:login.user.role,onboarded:login.user.onboardingComplete,privateFields,settings:!!exported};
     },role);

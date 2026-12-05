@@ -6,10 +6,11 @@ def run(root,env,admin_sql,bao_request,root_token,messenger=False,continuity=Fal
     api_port=free_port();frontend_port=free_port();child=env.copy()
     child.update(MESSENGER_ENABLED='true' if messenger or profile else 'false',IDENTITY_ENABLED='true',DB_USERNAME=env['MIGRATION_DB_USERNAME'],DB_PASSWORD=env['MIGRATION_DB_PASSWORD'],SERVER_PORT=str(api_port),FRONTEND_ORIGINS=f'http://localhost:{frontend_port}',M1_API=f'http://localhost:{api_port}',M1_FRONTEND=f'http://localhost:{frontend_port}',M1_ARTIFACT_DIR=str(pathlib.Path(env['OPENBAO_TOKEN_FILE']).parent))
     email='browser-'+env['M1_DB_NAME'].removeprefix('polylink_m1_')+'@polytechnic.am';child['M1_BROWSER_EMAIL']=email
+    enrollment_email=email.replace('@polytechnic.am','@mail.example.test');child['M1_ENROLLMENT_EMAIL']=enrollment_email
     maven=[str(root/'backend/mvnw'),'-B','-q','-f',str(root/'backend/pom.xml')]
     # Synthetic eligibility records exist only inside this disposable acceptance database.
     records=[(email,'Browser','Fixture','graduate')]
-    records += [(email.replace('browser-',f'enrollment-ui-{i}-'),'Enrollment',role,role) for i,role in [(1,'graduate'),(2,'lecturer')]]
+    records += [(enrollment_email.replace('browser-',f'enrollment-ui-{i}-'),'Enrollment',role,role) for i,role in [(1,'graduate'),(2,'lecturer')]]
     records += [(email.replace('browser-',f'm2-{i}-'),'M2','Fixture','graduate') for i in range(1,4)]
     records += [(email.replace('browser-',f'm5-{i}-'),'M5',f'User{i}','graduate') for i in range(1,4)]
     records += [(email.replace('browser-',f'm6-{i}-'),'M6',f'User{i}','graduate') for i in range(1,5)]

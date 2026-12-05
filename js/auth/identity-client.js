@@ -1,5 +1,5 @@
 import { createEnrollmentClient } from './enrollment-client.js';
-import { universityEmail } from '../data/validation.js';
+import { email as validateEmail } from '../data/validation.js';
 import { createRecoveryClient } from './recovery-client.js';
 import { sodium, derive, seal, open, aad } from '../crypto/sodium.js';
 import { saveDevice, openDevice, clearDevice, saveLoginChallenge, loadLoginChallenge, clearLoginChallenge } from '../crypto/device-store.js';
@@ -134,7 +134,7 @@ export function createIdentityClient(api){
     },
     async register({email,password,firstName,lastName,role='graduate',language='hy'}){
       validatePassword(password);
-      email=universityEmail(email);
+      email=validateEmail(email);
       const s=await sodium(),settings={scheme:'PLK1',salt:s.to_base64(s.randombytes_buf(16),s.base64_variants.URLSAFE_NO_PADDING),opsLimit:2,memoryBytes:67108864};
       const derived=await derive(password,settings);
       try{const result=await post('/auth/register',{email,firstName,lastName,role,language,derivation:settings,loginSecret:s.to_base64(derived.login,s.base64_variants.URLSAFE_NO_PADDING)});await clear();return result;}
@@ -231,7 +231,7 @@ export function createIdentityClient(api){
       try{return await api.request({method,url,data:{...data,expectedCredential:session.versions.credential,loginSecret:s.to_base64(derived.login,s.base64_variants.URLSAFE_NO_PADDING)}});}
       finally{derived.login.fill(0);derived.wrapping.fill(0);}
     },
-    async changeEmail(data){return client.accountProof('/account/email-change/start',{...data,email:universityEmail(data.email)});},
+    async changeEmail(data){return client.accountProof('/account/email-change/start',{...data,email:validateEmail(data.email)});},
     async verifyEmailChange(data){const result=await post('/account/email-change/verify',data);if(result.status==='completed'){await client.me();emit('auth.me');}return result;},
     async resendEmailChange(data){return post('/account/email-change/resend',data);},
     async setEmailFactor(data){return client.accountProof('/account/email-factor',data,'put');},

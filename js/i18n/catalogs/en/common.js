@@ -43,7 +43,6 @@ export default {
   "errors.sameRecoveryPassword": "Enter the new password you chose at the start of recovery.",
   "errors.currentPasswordIncorrect": "The current password is incorrect.",
   "errors.restartSignIn": "Verification expired. Start signing in again.",
-  "errors.universityEmail": "Use your name@polytechnic.am email address.",
   "errors.EDIT_CONFLICT": "Content has changed. Your draft is preserved; load the latest version.",
   "errors.REQUEST_CONFLICT": "This request identifier was already used. Please try again.",
   "errors.OWNER_TRANSFER_REQUIRED": "Transfer group ownership before leaving.",

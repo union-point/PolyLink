@@ -1,7 +1,7 @@
 import { catalogs, t, message } from '../i18n/runtime.js';
 
 // Compatibility for older servers/clients with these explicit, known failure reasons.
-const legacyReasons = { 'Incorrect code': 'errors.incorrectCode', 'Use 8–128 characters, including an uppercase letter, number and symbol.': 'errors.passwordPolicy', 'Enter the same new password used to prepare this recovery.': 'errors.sameRecoveryPassword', 'The current password is incorrect.': 'errors.currentPasswordIncorrect', 'Start signing in again.': 'errors.restartSignIn', 'Use your polytechnic.am email address.': 'errors.universityEmail' };
+const legacyReasons = { 'Incorrect code': 'errors.incorrectCode', 'Use 8–128 characters, including an uppercase letter, number and symbol.': 'errors.passwordPolicy', 'Enter the same new password used to prepare this recovery.': 'errors.sameRecoveryPassword', 'The current password is incorrect.': 'errors.currentPasswordIncorrect', 'Start signing in again.': 'errors.restartSignIn' };
 
 export function errorDescriptor(error = {}, field) {
   const localized = field ? error.fieldErrorKeys?.[field] : null;

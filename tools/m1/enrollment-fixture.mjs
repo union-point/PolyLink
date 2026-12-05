@@ -1,3 +1,24 @@
+import assert from 'node:assert/strict';
+
+export async function checkAccountEmailCopy(page, origin) {
+  for (const file of ['login', 'forgot', 'register']) {
+    await page.goto(`${origin}/${file}.html`);
+    await page.waitForFunction(() => typeof document.querySelector('form').onsubmit === 'function');
+    assert.equal(await page.locator('#email').getAttribute('placeholder'), 'name@example.com');
+    for (const [language, label] of [['en', 'Email'], ['hy', 'Էլ. փոստ']]) {
+      await page.evaluate(async language => {
+        const { setLanguage } = await import('/js/i18n/runtime.js');
+        setLanguage(language, { persist: false });
+      }, language);
+      assert.equal(await page.locator('label[for=email]').textContent(), label);
+      if (file === 'forgot') {
+        const instructions = language === 'en' ? 'Enter the email address on your account.' : 'Մուտքագրեք Ձեր հաշվի էլ. փոստի հասցեն։';
+        assert((await page.locator('.info-text').textContent()).startsWith(instructions));
+      }
+    }
+  }
+}
+
 // Explicit synthetic registry enrollment for disposable browser acceptance databases.
 export async function registerForVerification(page,data) {
   return page.evaluate(async data=>{

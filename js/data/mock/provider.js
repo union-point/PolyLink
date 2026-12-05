@@ -7,7 +7,7 @@ import { upgradeChatState, preference, blocked as isBlocked, canSend, visibleMes
 import { validateImageBytes } from '../../crypto/images.js';
 import { transaction, nextId } from './store.js';
 import { DataError } from '../errors.js';
-import { universityEmail, email, password, required, validateEducation, validateCertificate, validateImage } from '../validation.js';
+import { email, password, required, validateEducation, validateCertificate, validateImage } from '../validation.js';
 
 const now = () => new Date().toISOString();
 const defaults = () => ({ isProfilePublic: true, showEmail: false, twoFactorEnabled: false, language: 'hy', emailEnabled: true, newListingNotifications: true, forumReplyNotifications: true, directMessageNotifications: true, postCommentNotifications: true });
@@ -161,7 +161,7 @@ const operations = {
   },
   'auth.register': (state, data) => {
     if(data.language !== undefined && !['hy','en'].includes(data.language)) throw new DataError('VALIDATION','Invalid language.');
-    const address=universityEmail(data.email);
+    const address=data.email;
     const expired=state.users.find(user=>user.email===address&&user.status==='pending'&&Date.now()-user.enrollment.savedAt>=7*86400000);
     if(expired){expired.email=`expired-${expired.id}@deleted.invalid`;delete state.credentials[expired.id];delete expired.enrollment;expired.status='deleted';}
     state.sessionUserId=null;state.enrollmentUserId=null;
@@ -401,7 +401,7 @@ export function createMockProvider() {
     if (['settings.changeEmail', 'settings.changePassword', 'settings.deactivate', 'settings.deleteAccount','settings.setEmailFactor','settings.export'].includes(operation)) {
       const user = await transaction(state => me(state)), data = args[0];
       if (operation === 'settings.changeEmail') {
-        const address = universityEmail(data.email); args = [{ email: address, oldDigest: await digest(user.email, data.password), newDigest: await digest(address, data.password) }];
+        const address = email(data.email); args = [{ email: address, oldDigest: await digest(user.email, data.password), newDigest: await digest(address, data.password) }];
       } else if (operation === 'settings.changePassword') args = [{ oldDigest: await digest(user.email, data.oldPassword), newDigest: await digest(user.email, password(data.newPassword)) }];
       else args = [{ ...data,digest: await digest(user.email, data.password) }];
     }

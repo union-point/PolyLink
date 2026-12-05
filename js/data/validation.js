@@ -8,14 +8,8 @@ export function required(value, field, max = 1000) {
 }
 export function email(value) {
   const text = required(value, 'email', 255).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) throw new DataError('VALIDATION', 'errors.emailInvalid', { email: 'errors.emailInvalid' });
+  if (text.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) throw new DataError('VALIDATION', 'errors.emailInvalid', { email: 'errors.emailInvalid' });
   return text;
-}
-// Match EnrollmentRules.universityEmail: trim, ROOT-style lowercase, exact ASCII domain.
-export function universityEmail(value) {
-  const address=email(value);
-  if (!/^[^@\s]+@polytechnic\.am$/.test(address)) throw new DataError('VALIDATION','errors.universityEmail',{email:'errors.universityEmail'});
-  return address;
 }
 export function password(value) {
   const text = String(value ?? '');

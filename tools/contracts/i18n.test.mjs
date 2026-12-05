@@ -5,7 +5,7 @@ import { settings } from '../../js/services/index.js';
 import { changeLanguage, initializeAccountLanguage } from '../../js/i18n/preferences.js';
 import { errorDescriptor, authMessage } from '../../js/shared/auth-messages.js';
 import { DataError } from '../../js/data/errors.js';
-import { required, universityEmail, validateImage } from '../../js/data/validation.js';
+import { email, required, validateImage } from '../../js/data/validation.js';
 
 test('catalogs have identical keys, plural forms and interpolation parameters', () => {
   assert.deepEqual(Object.keys(catalogs.en).sort(), Object.keys(catalogs.hy).sort());
@@ -65,10 +65,10 @@ test('errors use explicit metadata and never expose unknown backend prose', () =
   setLanguage('hy');
 });
 
-test('local validation retains actionable domain, length and image hints in both languages', () => {
+test('local validation retains actionable email, length and image hints in both languages', () => {
   for (const language of ['hy','en']) {
     setLanguage(language);
-    assert.throws(() => universityEmail('person@example.com'), error => errorDescriptor(error).messageKey === 'errors.universityEmail');
+    assert.throws(() => email('person@@example.test'), error => errorDescriptor(error).messageKey === 'errors.emailInvalid');
     assert.throws(() => required('', 'title', 42), error => {
       const field = errorDescriptor(error,'title');
       return field.messageKey === 'errors.requiredMax' && t(field.messageKey,field.messageParams).includes('42');
