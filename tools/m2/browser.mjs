@@ -1,5 +1,6 @@
 import { registerForVerification } from '../m1/enrollment-fixture.mjs';
 import { isolateDecorativeAssets } from '../m1/browser-assets.mjs';
+import { waitForAsync } from '../m1/browser-wait.mjs';
 import { chromium } from '../m1/node_modules/playwright/index.mjs';
 import assert from 'node:assert/strict';
 const origin=process.env.M1_FRONTEND,api=process.env.M1_API;
@@ -37,10 +38,15 @@ try{
   await b.p.close(); // Configured recipient is offline during first send.
   await a.p.goto(origin+'/search.html');
   const button=a.p.locator(`[data-user-id="${b.user.id}"] .btn-connect`);
-  const temporary=a.p.locator(`[data-room-id="contact:${b.user.id}"]`);
+  const draftKey=`contact:${b.user.id}`;
+  const temporary=a.p.locator(`[data-room-id="${draftKey}"]`);
   const input=a.p.locator('.message-input input');
   await button.click();await temporary.waitFor();
   await input.fill(canary);
+  await waitForAsync(a.p,async({draftKey,text})=>{
+    const {chat}=await import('/js/services/index.js');
+    return (await chat.loadDraft(draftKey))===text;
+  },{draftKey,text:canary});
   await a.p.goto(origin+'/search.html');await button.click();await temporary.waitFor();
   await a.p.waitForFunction(text=>document.querySelector('.message-input input').value===text,canary);
   assert.equal((await chat(a.p,'directContact',[b.user.id])).roomId,null);
@@ -62,7 +68,7 @@ try{
   await a.p.locator('.send-icon').click();
   await a.p.waitForFunction(()=>document.querySelector('.message-input input').value==='');
   await a.p.locator('.messages').getByText(canary,{exact:false}).first().waitFor();
-  assert.equal(await chat(a.p,'loadDraft',[`contact:${b.user.id}`]),'');
+  assert.equal(await chat(a.p,'loadDraft',[draftKey]),'');
   assert.equal((await chat(a.p,'messages',[room])).length,1);
   b.p=await page(cb);assert.equal((await chat(b.p,'messages',[room]))[0].text,canary);
   await assert.rejects(chat(c.p,'messages',[room]),/unavailable/);
