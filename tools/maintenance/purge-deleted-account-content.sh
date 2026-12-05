@@ -5,6 +5,12 @@ umask 077
 usage() {
   printf 'Usage: bash %s SQL_CONTAINER DATABASE BACKUP_DIRECTORY\n' "$0"
 }
+
+fail() {
+  printf 'Cleanup stopped: %s\n' "$1" >&2
+  exit 1
+}
+
 if [[ ${1:-} == --help && $# -eq 1 ]]; then
   usage
   printf 'Stop application access first and leave the local SQL Server container running.\n'
@@ -24,12 +30,16 @@ if [[ ! $container =~ ^[[:alnum:]][[:alnum:]_.-]*$ || ! $database =~ ^[a-zA-Z0-9
 fi
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-docker_endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}' "$(docker context show)")
+printf 'Checking Docker for SQL Server container %s\n' "$container"
+docker_context=$(docker context show) || fail 'could not read the active Docker context.'
+docker_endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}' "$docker_context") ||
+  fail "could not inspect Docker context '$docker_context'."
 if [[ $docker_endpoint != unix://* || ${DOCKER_HOST:-unix://} != unix://* ]]; then
   printf 'Run this script on the Docker host with a local Docker context.\n' >&2
   exit 2
 fi
-published=$(docker port "$container" 1433/tcp)
+published=$(docker port "$container" 1433/tcp) ||
+  fail "could not read the SQL port for container '$container'. Use the container name shown by docker ps."
 port=$(printf '%s\n' "$published" | awk '/^(127\.0\.0\.1|0\.0\.0\.0):[0-9]+$/ {sub(/^.*:/, ""); print; exit}')
 if [[ -z $port ]]; then
   printf 'The container must publish SQL Server on the local IPv4 host.\n' >&2
@@ -38,7 +48,11 @@ fi
 
 export DB_HOST=127.0.0.1 DB_PORT="$port" DB_NAME="$database" DB_TRUST_SERVER_CERTIFICATE=true
 export MIGRATION_DB_USERNAME=sa
-MIGRATION_DB_PASSWORD=$(docker exec "$container" printenv MSSQL_SA_PASSWORD)
+printf 'Checking SQL Server credentials in container %s\n' "$container"
+MIGRATION_DB_PASSWORD=$(docker exec "$container" printenv MSSQL_SA_PASSWORD) ||
+  fail "could not read MSSQL_SA_PASSWORD from container '$container'. Check that it is running and configured with that variable."
+[[ -n $MIGRATION_DB_PASSWORD ]] ||
+  fail "MSSQL_SA_PASSWORD is empty in container '$container'."
 export MIGRATION_DB_PASSWORD
 
 sql() {
@@ -68,6 +82,7 @@ SELECT TOP (0) TopicId FROM dbo.ForumTopics;
 SELECT TOP (0) ReplyId FROM dbo.ForumReplies;
 SQL
 
+printf 'Compiling the maintenance command\n'
 "$repo/backend/mvnw" -B -q -f "$repo/backend/pom.xml" compile
 mkdir -p -- "$backup_directory"
 output=$(cd -- "$backup_directory" && mktemp -d "$PWD/deleted-account-cleanup.XXXXXXXX")
@@ -86,7 +101,9 @@ docker cp "$container:$container_backup" "$output/before-cleanup.bak"
 test -s "$output/before-cleanup.bak"
 docker exec "$container" unlink "$container_backup"
 
-maintenance export-deletions > "$output/ledger-export.log"
+printf 'Exporting and replaying the deletion ledger\n'
+maintenance export-deletions > "$output/ledger-export.log" ||
+  fail "could not export the deletion ledger. See '$output/ledger-export.log'."
 python3 - "$output" <<'PY'
 import json
 import re
