@@ -54,6 +54,52 @@ try{
     const header=await page.locator('.header').boundingBox(),main=await page.locator('main').boundingBox();assert(header.y+header.height<=main.y,`Header clears messenger at ${width}px`);
   }
   await page.locator(`[data-room-id="${roomId}"]`).click();await page.locator('.menu-btn').click();await page.getByRole('menuitem',{name:'Լքել խումբը'}).click();await page.locator('[data-confirm-yes]').click();await page.waitForFunction(id=>![...document.querySelectorAll('.chat-item')].some(node=>node.dataset.roomId===id),roomId);
+  await page.evaluate(async()=>{
+    const {transaction}=await import('/js/data/mock/store.js');
+    await transaction(state=>state.users.push({...state.users[0],id:'99',firstName:'New',lastName:'Contact',name:'New Contact'}),{write:true});
+  });
+  const connect=page.locator('[data-user-id="99"] .btn-connect'),temporary=page.locator('[data-room-id="contact:99"]');
+  async function openContact(){
+    await page.goto(origin+'/search.html');
+    await connect.click();
+    await temporary.waitFor();
+    assert.equal(await page.locator('.contact-name').innerText(),'New Contact');
+    assert.equal(new URL(page.url()).search,'');
+  }
+  await openContact();
+  assert.equal((await service('directContact','99')).roomId,null);
+  await input.fill('Discard this draft');
+  await page.goto(origin+'/search.html');
+  await page.goBack();await ready();
+  assert.equal(await temporary.count(),0);
+  assert.equal((await service('directContact','99')).roomId,null);
+  await openContact();
+  assert.equal(await input.inputValue(),'');
+  await input.fill('   ');await page.locator('.send-icon').click();
+  await page.locator('.chat-area [role=alert]').filter({hasText:/\S/}).waitFor();
+  assert.equal((await service('directContact','99')).roomId,null);
+  await page.evaluate(async()=>{
+    const {mockControls}=await import('/js/data/client.js');
+    await (await mockControls()).failNext('chat.sendDirect');
+  });
+  await input.fill('First direct message');
+  await page.locator('.send-icon').click();
+  await page.locator('.chat-area [role=alert]').filter({hasText:/\S/}).waitFor();
+  assert.equal(await input.inputValue(),'First direct message');
+  assert.equal((await service('directContact','99')).roomId,null);
+  await screenshot('temporary-conversation');
+  await page.locator('.send-icon').click();
+  await page.locator('.messages').getByText('First direct message',{exact:true}).waitFor();
+  const {roomId:directRoom,visible}=await service('directContact','99');
+  assert(visible);
+  assert.equal(new URL(page.url()).searchParams.get('room'),directRoom);
+  assert.equal(await temporary.count(),0);
+  assert.equal((await service('messages',directRoom)).length,1);
+  await page.goto(origin+'/search.html');await connect.click();
+  await page.waitForURL('**/message.html?room='+directRoom);
+  await page.locator('.messages').getByText('First direct message',{exact:true}).waitFor();
+  await screenshot('saved-conversation');
+  console.log('Direct chat checks passed: search entry, discard on navigation, blank and failed sends, first send, and reopening saved history.');
   assert.deepEqual(errors,[]);
   console.log('Messenger UI checks passed: contacts, group creation, owner/member menus, message sending, drafts, inline search, emoji insertion, image removal, themes, contrast and mobile navigation.');
 }finally{await browser.close();}

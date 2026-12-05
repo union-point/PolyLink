@@ -48,10 +48,10 @@ export function createEncryptedChat(api,identity,store=outboxStore){
       const key=from(tuple[7]);if(key.length!==32)throw new Error('Invalid room key.');return key;
     }finally{privateKey.fill(0);plain?.fill(0);}
   }
-  async function epoch(snapshot){
+  async function epoch(snapshot,use=activation=>activation){
     const s=await sodium(),key=s.randombytes_buf(32),b64=bytes=>s.to_base64(bytes,s.base64_variants.URLSAFE_NO_PADDING);
     const version=(BigInt(snapshot.versions.roomKey)+1n).toString();
-    try{return {expected:snapshot,newKeyVersion:version,envelopes:snapshot.recipients.map(recipient=>({userId:recipient.userId,identityVersion:recipient.identityVersion,sealedPacket:b64(s.crypto_box_seal(encoder.encode(JSON.stringify(['PLK1','room-key',snapshot.roomId,recipient.userId,recipient.identityVersion,snapshot.versions.membership,version,b64(key)])),s.from_base64(recipient.publicKey,s.base64_variants.URLSAFE_NO_PADDING)))}))};}
+    try{return await use({expected:snapshot,newKeyVersion:version,envelopes:snapshot.recipients.map(recipient=>({userId:recipient.userId,identityVersion:recipient.identityVersion,sealedPacket:b64(s.crypto_box_seal(encoder.encode(JSON.stringify(['PLK1','room-key',snapshot.roomId,recipient.userId,recipient.identityVersion,snapshot.versions.membership,version,b64(key)])),s.from_base64(recipient.publicKey,s.base64_variants.URLSAFE_NO_PADDING)))}))},key);}
     finally{key.fill(0);}
   }
   async function ready(room,context){
@@ -210,7 +210,56 @@ export function createEncryptedChat(api,identity,store=outboxStore){
       }while(cursor);
       return {exportedAt:new Date().toISOString(),user:context.session.user,messages,unavailable};
     });},
-    openDirect:target=>identity.withKeys(()=>call('openDirect',typeof target==='object'?target.id:target)),
+    directContact:peer=>identity.withKeys(()=>call('directContact',peer)),
+    async sendDirect(peer,{text='',file}={}){
+      text=text.trim();
+      if(!text&&!file)throw new DataError('VALIDATION','Enter a message or choose an image.');
+      if(text.length>5000)throw new DataError('VALIDATION','Enter at most 5,000 characters.');
+      const slot=`direct:${peer}`;
+      return locked(slot,()=>identity.withKeys(async context=>{
+        async function deliver(operation){
+          let result;
+          try{
+            result=await call('sendFirstDirect',peer,operation.data);
+          }catch(error){
+            if(['REVISION_CONFLICT','KEY_STALE_NOT_SAVED','ROOM_KEY_PENDING','DIRECT_BLOCKED_BY_YOU','DIRECT_UNAVAILABLE','VALIDATION','FORBIDDEN','NOT_FOUND','PAYLOAD_TOO_LARGE'].includes(error.code))
+              await store.remove(outboxId(context,slot));
+            throw error;
+          }
+          await store.remove(outboxId(context,slot));
+          return result;
+        }
+        const prior=await pending(context,slot);
+        if(prior){
+          try{
+            const saved=await deliver(prior);
+            const image=file&&await encryptImage(file,prior.data.roomId,context.session.user.id);
+            if(prior.text!==text||prior.fileSignature!==image?.fileSignature)
+              throw new DataError('OUTBOX_RESOLVED','Your previous message was delivered. Send this draft again.');
+            return saved;
+          }catch(error){
+            if(!['REVISION_CONFLICT','KEY_STALE_NOT_SAVED'].includes(error.code))throw error;
+          }
+        }
+        for(let attempt=0;attempt<3;attempt++){
+          const roomId=crypto.randomUUID(),contact=await call('directContact',peer,roomId);
+          if(contact.roomId)return this.send(contact.roomId,{text,file});
+          const snapshot=contact.snapshot;
+          if(snapshot.keyState==='recipient_unconfigured')throw new DataError('ROOM_KEY_PENDING','A participant has not completed encrypted account setup.');
+          const prepared=file?await encryptImage(file,roomId,context.session.user.id):null;
+          const operationId=crypto.randomUUID();
+          const operation=await epoch(snapshot,async(activation,key)=>{
+            const expected={membership:snapshot.versions.membership,roomKey:activation.newKeyVersion};
+            const packet=await seal(JSON.stringify({text,attachment:prepared?.attachment??null}),key,aad('message',roomId,context.session.user.id,operationId,expected.roomKey,expected.membership));
+            const request={operationId,expected,recipientVersions:versionList(snapshot),packet,attachmentId:prepared?.attachment.id??null};
+            return {request,text,fileSignature:prepared?.fileSignature,data:{roomId,activation,message:request,attachment:prepared?.upload.ciphertext??null}};
+          });
+          await persist(context,slot,operation);
+          try{return await deliver(operation);}
+          catch(error){if(!['REVISION_CONFLICT','KEY_STALE_NOT_SAVED'].includes(error.code)||attempt===2)throw error;}
+        }
+      }));
+    },
     page,
     release:room=>release(room),
     async messages(room){

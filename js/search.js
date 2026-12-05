@@ -1,7 +1,7 @@
 import { t, bindText, bindAttribute, bindMessage, htmlText, htmlFormat } from './i18n/runtime.js';
 import { errorDescriptor } from './shared/auth-messages.js';
 import { initializeSelects } from './shared/select.js';
-import { openDirectWithUnblock } from './chat/direct-contact.js';
+import { contactUrl } from './chat/direct-contact.js';
 import { search, chat } from './services/index.js';
 import { bootstrap, start, stateMessage, pending, confirmAction } from './shared/ui.js';
 import { escapeHtml as e } from './shared/content.js';
@@ -77,7 +77,7 @@ start(async () => {
     if (button.classList.contains('btn-view')) {
       if (!user.canOpenProfile && id !== currentUser.id) return;
       location.href = `user.html?id=${encodeURIComponent(id)}`;
-    } else if (id !== currentUser.id) pending(button, button.closest('.card'), async () => { const room = await openDirectWithUnblock(chat, id, confirmAction); if (room) location.href = `message.html?room=${encodeURIComponent(room.id)}`; });
+    } else if (id !== currentUser.id) pending(button, button.closest('.card'), async () => { const url = await contactUrl(chat, id, confirmAction); if (url) location.href = url; });
   };
   activeFilters = filters();
   await Promise.all([loadFilters(), load()]);

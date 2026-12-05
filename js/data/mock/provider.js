@@ -12,7 +12,7 @@ import { email, password, required, validateEducation, validateCertificate, vali
 
 const now = () => new Date().toISOString();
 const defaults = () => ({ isProfilePublic: true, showEmail: false, twoFactorEnabled: false, language: 'hy', emailEnabled: true, newListingNotifications: true, forumReplyNotifications: true, directMessageNotifications: true, postCommentNotifications: true });
-const readOperations = new Set(['auth.me', 'profiles.get', 'profiles.education.options', 'profiles.education.list', 'profiles.certificates.list', 'posts.options', 'posts.get', 'posts.list', 'posts.comments.list', 'notifications.list', 'notifications.history', 'forum.categories', 'forum.list', 'forum.get', 'forum.replies.list', 'forum.replies.get', 'search.people', 'search.page', 'search.filters', 'chat.list', 'chat.messages', 'chat.page', 'chat.participants', 'chat.loadDraft', 'settings.get', 'settings.export']);
+const readOperations = new Set(['auth.me', 'profiles.get', 'profiles.education.options', 'profiles.education.list', 'profiles.certificates.list', 'posts.options', 'posts.get', 'posts.list', 'posts.comments.list', 'notifications.list', 'notifications.history', 'forum.categories', 'forum.list', 'forum.get', 'forum.replies.list', 'forum.replies.get', 'search.people', 'search.page', 'search.filters', 'chat.list', 'chat.directContact', 'chat.messages', 'chat.page', 'chat.participants', 'chat.loadDraft', 'settings.get', 'settings.export']);
 const publicOperations = new Set(['auth.uploadEnrollmentAvatar','auth.removeEnrollmentAvatar','auth.enrollment','auth.enrollmentOptions','auth.saveEnrollment','auth.submitEnrollment','auth.logoutEnrollment','auth.verifyEmail','auth.me', 'auth.login', 'auth.register', 'auth.verifySecondFactor', 'auth.resendChallenge', 'auth.forgotPassword', 'auth.verifyRecovery', 'auth.resetPassword', 'auth.logout']);
 
 function find(records, id) {
@@ -65,6 +65,14 @@ function roomForUser(state, id) {
   const room = find(state.rooms, id);
   if (!room.participants.includes(me(state).id)) throw new DataError('FORBIDDEN', 'Նամակագրությունը հասանելի չէ։');
   return room;
+}
+function directContact(state,userId) {
+  const own=me(state).id,peer=find(state.users,userId);
+  if(own===peer.id)throw new DataError('VALIDATION','Ընտրեք այլ օգտատեր։');
+  if(peer.status!=='active')throw new DataError('NOT_FOUND','Նամակագրությունը հասանելի չէ։');
+  if(isBlocked(state,own,peer.id))throw new DataError('DIRECT_BLOCKED_BY_YOU','Դուք արգելափակել եք այս օգտատիրոջը։ Կապ հաստատելու համար ապաարգելափակեք նրան։');
+  if(isBlocked(state,peer.id,own))throw new DataError('DIRECT_UNAVAILABLE','Այս օգտատիրոջ հետ հաղորդակցությունն անհասանելի է։');
+  return {peer,room:state.rooms.find(room=>!room.isGroup&&room.participants.length===2&&room.participants.includes(own)&&room.participants.includes(peer.id))};
 }
 function messageView(state, message) {
   return { ...message, sender: message.deleted?{id:'',name:''}:author(state, message.senderId) };
@@ -261,15 +269,15 @@ const operations = {
   ...forumOperations,
   ...searchOperations,
   'chat.list': state => state.rooms.filter(room => room.participants.includes(me(state).id) && !preference(room, me(state).id).hidden).map(room => roomView(state, room)),
-  'chat.openDirect': (state, userId) => {
-    const own = me(state).id; find(state.users, userId);
-    if (own === String(userId)) throw new DataError('VALIDATION', 'Ընտրեք այլ օգտատեր։');
-    if (isBlocked(state, own, String(userId))) throw new DataError('DIRECT_BLOCKED_BY_YOU', 'Դուք արգելափակել եք այս օգտատիրոջը։ Կապ հաստատելու համար ապաարգելափակեք նրան։');
-    if (isBlocked(state, String(userId), own)) throw new DataError('DIRECT_UNAVAILABLE', 'Այս օգտատիրոջ հետ հաղորդակցությունն անհասանելի է։');
-    let room = state.rooms.find(room => !room.isGroup && room.participants.length === 2 && room.participants.includes(own) && room.participants.includes(String(userId)));
-    if (!room) { room = { id: nextId(state, 'room'), isGroup: false, participants: [own, String(userId)], preferences: {} }; state.rooms.push(room); }
-    preference(room, own).hidden = false;
-    return roomView(state, room);
+  'chat.directContact': (state, userId) => {
+    const {peer,room}=directContact(state,userId);
+    return {name:peer.name,roomId:room?.id??null,visible:!!room&&!preference(room,me(state).id).hidden};
+  },
+  'chat.sendDirect': (state,userId,data) => {
+    const {peer,room:existing}=directContact(state,userId),own=me(state).id;
+    const room=existing??{id:nextId(state,'room'),isGroup:false,participants:[own,peer.id],preferences:{}};
+    if(!existing)state.rooms.push(room);
+    return operations['chat.send'](state,room.id,data);
   },
   'chat.messages': (state,id)=>visibleMessages(state,roomForUser(state,id),me(state).id).map(message=>messageView(state,message)),
   'chat.page': (state,id,params)=>{const page=messagePage(visibleMessages(state,roomForUser(state,id),me(state).id),params);return {...page,items:page.items.map(message=>messageView(state,message))};},
@@ -281,9 +289,10 @@ const operations = {
     if (!text && !data.file) throw new DataError('VALIDATION', 'Մուտքագրեք հաղորդագրություն։');
     if (text.length > 5000) throw new DataError('VALIDATION', 'Հաղորդագրությունը չափազանց երկար է։');
     let attachment = null;
-    if (data.file) { state.media=state.media.filter(item=>item.userId!==me(state).id||item.kind!==kind);
+    if (data.file) {
     const id = nextId(state, 'media'); state.media.push({ id, userId: own, blob: validateImage(data.file) }); attachment = { url: `media:${id}`, name: data.file.name, type: data.file.type }; }
     const message = { id: nextId(state, 'message'), roomId: room.id, senderId: own, text, attachment, createdAt: now() }; appendMessage(state,room,message);
+    if(!room.isGroup)preference(room,own).hidden=false;
     return messageView(state, message);
   },
   'chat.read': (state,id,through)=>{const room=roomForUser(state,id);markRead(state,room,me(state).id,String(through));return roomView(state,room);},
@@ -411,7 +420,7 @@ export function createMockProvider() {
       else args = [{ ...data,digest: await digest(user.email, data.password) }];
     }
     if(operation==='profiles.upload')args=[args[0],await normalizeMockImage(args[0],args[1])];
-    if(operation==='chat.send'&&args[1]?.file){const file=validateImage(args[1].file);await validateImageBytes(new Uint8Array(await file.arrayBuffer()),file.type);}
+    if(['chat.send','chat.sendDirect'].includes(operation)&&args[1]?.file){const file=validateImage(args[1].file);await validateImageBytes(new Uint8Array(await file.arrayBuffer()),file.type);}
     const write = !readOperations.has(operation) || ['posts.list','posts.comments.list','notifications.history'].includes(operation);
     const result = await transaction(state => {
       upgradeProfiles(state);

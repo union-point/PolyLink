@@ -1,5 +1,5 @@
 import { createPostFeed } from '../posts/feed.js';
-import { openDirectWithUnblock } from '../chat/direct-contact.js';
+import { contactUrl } from '../chat/direct-contact.js';
 import { profiles, chat } from '../services/index.js';
 import { selectedUserId } from '../services/navigation.js';
 import { educationEntry, certificateEntry } from '../profile/profile-render.js';
@@ -39,6 +39,6 @@ start(async () => {
   const contact = main.querySelector('.primary-btn');
   contact.disabled = user.id === currentUser.id;
   if (contact.disabled) bindAttribute(contact, 'title', 'publicProfile.ownProfile');
-  contact.onclick = () => pending(contact, main.querySelector('.intro-card'), async () => { const room = await openDirectWithUnblock(chat, user.id, confirmAction); if (room) location.href = `message.html?room=${encodeURIComponent(room.id)}`; });
+  contact.onclick = () => pending(contact, main.querySelector('.intro-card'), async () => { const url = await contactUrl(chat, user.id, confirmAction); if (url) location.href = url; });
   await postFeed.load();
 });

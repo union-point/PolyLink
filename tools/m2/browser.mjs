@@ -33,9 +33,9 @@ const chat=(p,method,args=[])=>p.evaluate(async({method,args})=>{const {chat}=aw
 try{
   const ca=await context(),cb=await context(),cc=await context();
   const a=await enroll(ca,1),b=await enroll(cb,2),c=await enroll(cc,3);
-  const rooms=await Promise.all([chat(a.p,'openDirect',[b.user.id]),chat(b.p,'openDirect',[a.user.id])]);const room=rooms[0].id;assert.equal(room,rooms[1].id);
-  await b.p.close(); // Configured recipient is offline during room key activation and first send.
-  await chat(a.p,'send',[room,{text:canary}]);
+  assert.equal((await chat(a.p,'directContact',[b.user.id])).roomId,null);
+  await b.p.close(); // Configured recipient is offline during first send.
+  const {roomId:room}=await chat(a.p,'sendDirect',[b.user.id,{text:canary}]);
   b.p=await page(cb);assert.equal((await chat(b.p,'messages',[room]))[0].text,canary);
   await assert.rejects(chat(c.p,'messages',[room]),/unavailable/);
   const denied=await c.p.evaluate(async room=>{const {loadTransport}=await import('/js/data/http/transport.js');const {createIdentityClient}=await import('/js/auth/identity-client.js');const api=await loadTransport(),id=createIdentityClient(api);await id.me();try{await api.request({method:'get',url:`/chat/rooms/${room}/keys`});return 'unexpected';}catch(e){return e.code;}finally{id.close();}},room);assert.equal(denied,'NOT_FOUND');

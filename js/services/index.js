@@ -33,7 +33,7 @@ export const search = { people: operation('search.people'), page: operation('sea
 export const chat = {
   saveDraft:operation('chat.saveDraft'),loadDraft:operation('chat.loadDraft'),
   createGroup:operation('chat.createGroup'), participants:operation('chat.participants'), addParticipant:operation('chat.addParticipant'), removeParticipant:operation('chat.removeParticipant'), leaveGroup:operation('chat.leaveGroup'), renameGroup:operation('chat.renameGroup'), transferOwner:operation('chat.transferOwner'),
-  page: operation('chat.page'), release: operation('chat.release'), list: operation('chat.list'), openDirect: operation('chat.openDirect'), messages: operation('chat.messages'), send: operation('chat.send'),
+  page: operation('chat.page'), release: operation('chat.release'), list: operation('chat.list'), directContact: operation('chat.directContact'), sendDirect: operation('chat.sendDirect'), messages: operation('chat.messages'), send: operation('chat.send'),
   read: operation('chat.read'), mute: operation('chat.mute'), hide: operation('chat.hide'), block: operation('chat.block'), subscribe,
 };
 export const settings = {

@@ -38,8 +38,8 @@ try{
     console.log('M5 browser fixtures configured.');
   }else if(phase==='ui'){
     const a=await context(1),b=await context(2),c=await context(3);const au=await call(a.p,'auth','me'),bu=await call(b.p,'auth','me');
-    const room=(await chat(a.p,'openDirect',bu.id)).id;
-    await a.p.evaluate(async room=>{const {chat}=await import('/js/services/index.js');for(let i=0;i<125;i++)await chat.send(room,{text:`M5 history ${String(i).padStart(3,'0')}`});},room);
+    const {roomId:room}=await chat(a.p,'sendDirect',bu.id,{text:'M5 history 000'});
+    await a.p.evaluate(async room=>{const {chat}=await import('/js/services/index.js');for(let i=1;i<125;i++)await chat.send(room,{text:`M5 history ${String(i).padStart(3,'0')}`});},room);
     await b.p.goto(origin+'/message.html?room='+room);await b.p.locator('.message').last().waitFor();assert.equal(await b.p.locator('.message').count(),50);
     await waitForAsync(b.p,async room=>{const {chat}=await import('/js/services/index.js');return (await chat.list()).find(r=>r.id===room)?.lastReadSequence==='125';},room);
     const before=await b.p.evaluate(()=>{const h=document.querySelector('.messages');h.scrollTop=0;const n=h.querySelector('.message');return {id:n.dataset.messageId,offset:n.getBoundingClientRect().top-h.getBoundingClientRect().top};});
@@ -82,7 +82,7 @@ try{
     console.log('M5 HTTP browser acceptance passed: paginated anchors, visible acknowledgements, polling failure, image types/size, durable upload/send retries, private downloads, mute, blocks, groups and hide/reopen.');
   }else if(phase==='mock'){
     const {p}=await context('mock',true);const ids=await p.evaluate(async()=>{const {transaction}=await import('/js/data/mock/store.js');return transaction(state=>{const users=state.users.filter(u=>u.status==='active');state.sessionUserId=users[0].id;return users.slice(0,2).map(u=>u.id);},{write:true});});
-    const room=(await chat(p,'openDirect',ids[1])).id;await chat(p,'send',room,{text:'M5 mock visible message'});await p.goto(origin+'/message.html?room='+room);await p.locator('.messages').getByText('M5 mock visible message',{exact:false}).first().waitFor();
+    const {roomId:room}=await chat(p,'sendDirect',ids[1],{text:'M5 mock visible message'});await p.goto(origin+'/message.html?room='+room);await p.locator('.messages').getByText('M5 mock visible message',{exact:false}).first().waitFor();
     const page=await chat(p,'page',room,{});assert(page.items.at(-1).sequence);await chat(p,'hide',room);assert.equal((await chat(p,'page',room,{})).items.length,0);
     await p.evaluate(async room=>{const {mockControls}=await import('/js/data/client.js');await(await mockControls()).incoming(room,'M5 mock incoming after hide');},room);
     assert.equal((await chat(p,'page',room,{})).items.length,1);assert((await chat(p,'list')).some(r=>r.id===room));

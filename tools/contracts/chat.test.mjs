@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEncryptedChat } from '../../js/chat/encrypted-client.js';
-import { sodium, seal, aad } from '../../js/crypto/sodium.js';
+import { sodium, seal, open, aad } from '../../js/crypto/sodium.js';
 const s=await sodium(),room='10000000-0000-4000-8000-000000000001';
 const b64=bytes=>s.to_base64(bytes,s.base64_variants.URLSAFE_NO_PADDING);
 function fixture(bindingRoom=room){
@@ -65,4 +65,38 @@ test('recovery reconciliation activates complete recipient envelopes without sen
   for(let i=0;i<30&&!activation;i++)await new Promise(resolve=>setTimeout(resolve,10));
   assert(activation);assert.equal(activation.newKeyVersion,'2');assert.equal(activation.envelopes.length,2);
   assert.deepEqual(activation.envelopes.map(e=>e.userId),['1','2']);assert.equal(f.records.size,0);
+});
+
+test('the first direct send seals a room and message together and replays the same operation',async()=>{
+  const f=fixture();
+  const posts=[];
+  const client=createEncryptedChat({request:async ({method,url,params,data})=>{
+    if(method==='get'){
+      assert.equal(url,'/chat/direct/2');
+      assert.equal(posts.length,0,'retry sends the existing operation before looking up a room');
+      return {roomId:null,visible:false,snapshot:{...f.bundle.snapshot,roomId:params.roomId,keyState:'missing',versions:{membership:'1',roomKey:'0'}}};
+    }
+    assert.equal(url,'/chat/direct/2/messages');
+    posts.push(structuredClone(data));
+    if(posts.length===1)throw Object.assign(new Error('Lost reply'),{code:'NETWORK'});
+    return {id:'saved',roomId:data.roomId,sequence:'1'};
+  }},f.identity,f.store);
+
+  await assert.rejects(client.sendDirect('2',{text:'  '}),{code:'VALIDATION'});
+  await assert.rejects(client.sendDirect('2',{text:'First encrypted message'}),{code:'NETWORK'});
+  assert.equal(f.records.size,1);
+  assert.equal((await client.sendDirect('2',{text:'First encrypted message'})).sequence,'1');
+  assert.deepEqual(posts[0],posts[1]);
+  assert.equal(f.records.size,0);
+
+  const {roomId,activation,message}=posts[0];
+  const {vault}=await f.identity.withKeys(context=>context);
+  const own=vault.identities[0];
+  const from=value=>s.from_base64(value,s.base64_variants.URLSAFE_NO_PADDING);
+  const sealed=activation.envelopes.find(envelope=>envelope.userId==='1');
+  const decode=bytes=>JSON.parse(new TextDecoder().decode(bytes));
+  const keyEnvelope=decode(s.crypto_box_seal_open(from(sealed.sealedPacket),from(own.publicKey),from(own.privateKey)));
+  assert.deepEqual(keyEnvelope.slice(0,7),['PLK1','room-key',roomId,'1','1','1','1']);
+  const plain=await open(message.packet,from(keyEnvelope[7]),aad('message',roomId,'1',message.operationId,'1','1'));
+  assert.deepEqual(decode(plain),{text:'First encrypted message',attachment:null});
 });

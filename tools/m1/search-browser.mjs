@@ -10,7 +10,8 @@ try {
   await page.route('**/js/services/index.js', route => route.fulfill({ contentType: 'text/javascript', body: `
     const user={id:'1',onboardingComplete:true};
     export const auth={me:async()=>user,subscribeSession:async()=>()=>{}};
-    export const chat={openDirect:async()=>{throw new Error('chat test failure');}};
+    export const settings={get:async()=>({language:"hy"})};
+    export const chat={directContact:async()=>{throw new Error('chat test failure');}};
     window.searchTest={calls:[],failFilters:true,failMore:false,delay:0};
     const person=id=>({id:String(id),name:'Name '+id,firstName:'Name',lastName:String(id),jobTitle:'Position',canOpenProfile:id!==2,matchedEducation:[{id:'1',institution:'University',degree:'Degree',specialization:'<img src=x onerror=alert(1)>',institute:'Institute',endDate:'2024-06-01'},{id:'2',institution:'Other',specialization:'Second',endDate:'2020-06-01'}]});
     export const search={filters:async()=>{if(window.searchTest.failFilters){window.searchTest.failFilters=false;throw new Error('filter failure');}return {specializations:[{id:1,label:'Dynamic X'}],institutes:[{id:1,label:'Dynamic I'}],years:[2026]};},page:async f=>{

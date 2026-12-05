@@ -7,7 +7,7 @@ test('own block requires confirmation before unblocking and reopening', async ()
   const calls = [];
   const room = { id: 'room' };
   const chat = {
-    async openDirect(id) { calls.push(['open', id]); if (calls.length === 1) throw denied('DIRECT_BLOCKED_BY_YOU'); return room; },
+    async directContact(id) { calls.push(['open', id]); if (calls.length === 1) throw denied('DIRECT_BLOCKED_BY_YOU'); return room; },
     async block(...args) { calls.push(['block', ...args]); },
   };
   assert.equal(await openDirectWithUnblock(chat, 'peer', async message => {
@@ -19,7 +19,7 @@ test('own block requires confirmation before unblocking and reopening', async ()
 
 test('cancel leaves the block intact', async () => {
   let blocked = true;
-  const chat = { openDirect: async () => { throw denied('DIRECT_BLOCKED_BY_YOU'); }, block: async () => { blocked = false; } };
+  const chat = { directContact: async () => { throw denied('DIRECT_BLOCKED_BY_YOU'); }, block: async () => { blocked = false; } };
   assert.equal(await openDirectWithUnblock(chat, 'peer', async () => false), null);
   assert.equal(blocked, true);
 });
@@ -27,14 +27,14 @@ test('cancel leaves the block intact', async () => {
 test('peer block and unrelated failures do not offer unblocking', async () => {
   for (const code of ['DIRECT_UNAVAILABLE', 'NETWORK']) {
     const error = denied(code);
-    await assert.rejects(openDirectWithUnblock({ openDirect: async () => { throw error; } }, 'peer', () => assert.fail('Unexpected confirmation')), e => e === error);
+    await assert.rejects(openDirectWithUnblock({ directContact: async () => { throw error; } }, 'peer', () => assert.fail('Unexpected confirmation')), e => e === error);
   }
 });
 
 test('mutual block remains unavailable after removing own block', async () => {
   let ownBlock = true;
   const chat = {
-    openDirect: async () => { throw denied(ownBlock ? 'DIRECT_BLOCKED_BY_YOU' : 'DIRECT_UNAVAILABLE'); },
+    directContact: async () => { throw denied(ownBlock ? 'DIRECT_BLOCKED_BY_YOU' : 'DIRECT_UNAVAILABLE'); },
     block: async () => { ownBlock = false; },
   };
   await assert.rejects(openDirectWithUnblock(chat, 'peer', async () => true), { code: 'DIRECT_UNAVAILABLE' });
@@ -42,7 +42,7 @@ test('mutual block remains unavailable after removing own block', async () => {
 
 test('unblocked contact opens without confirmation', async () => {
   const room = { id: 'room' };
-  assert.equal(await openDirectWithUnblock({ openDirect: async () => room }, 'peer', () => assert.fail('Unexpected confirmation')), room);
+  assert.equal(await openDirectWithUnblock({ directContact: async () => room }, 'peer', () => assert.fail('Unexpected confirmation')), room);
 });
 
 test('localized message rendering preserves user text and treats tombstones as interface copy', async () => {
