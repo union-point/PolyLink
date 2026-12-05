@@ -5,7 +5,6 @@
 .language-control [role=status] { max-width:16rem; font-size:.8rem; }
 .language-control-auth { justify-content:flex-end; padding:.6rem 1rem; margin:0; position:absolute; inset-block-start:0; inset-inline-end:0; z-index:2; }
 body:has(.language-control-auth) { padding-block-start:70px; }
-@media (max-width:600px) { .header-container { flex-wrap:wrap; } .language-control { margin-inline-start:0; } .language-control [role=status] { flex-basis:100%; } }
 
 @media (max-width:1100px) {
   .messenger-page .header-container { flex-wrap:nowrap; }
@@ -15,30 +14,22 @@ body:has(.language-control-auth) { padding-block-start:70px; }
 
 /* Wrapped navigation must participate in layout, as on search and announcements. */
 @media (max-width:1100px) {
-  body:has([data-language-control]):not(.messenger-page) .header { position:sticky; }
-  body:has([data-language-control]):not(.messenger-page) > .settings-container,
-  body:has([data-language-control]):not(.messenger-page) > .profile-container,
-  body:has([data-language-control]):not(.messenger-page) > main.container { margin-top:24px; }
+  body:has(.header-container):not(.messenger-page) .header { position:sticky; }
+  body:has(.header-container):not(.messenger-page) > .settings-container,
+  body:has(.header-container):not(.messenger-page) > .profile-container,
+  body:has(.header-container):not(.messenger-page) > main.container { margin-top:24px; }
+  body:not(.messenger-page) .header nav { flex:1 1 100%; width:100%; min-width:0; }
+  body:not(.messenger-page) .header .menu { flex:1; min-width:0; flex-wrap:wrap; }
+  body:not(.messenger-page) .header .dropdown-container { flex-shrink:0; }
 }
 @media (max-width:600px) {
-  body:has([data-language-control]):not(.messenger-page) .header nav { min-width:0; max-width:100%; flex-wrap:wrap; }
-  body:has([data-language-control]):not(.messenger-page) .header .menu { flex-wrap:wrap; min-width:0; }
-  body:has([data-language-control]):not(.messenger-page) .header .menu li a { padding:6px; font-size:14px; }
-  body:has([data-language-control]):not(.messenger-page) > main.container { box-sizing:border-box; padding-inline:16px; width:100%; }
-}
-
-@media (max-width:1100px) {
-  body:has([data-language-control]):not(.messenger-page) .header .logo-container { order:0; }
-  body:has([data-language-control]):not(.messenger-page) .header .language-control { order:1; }
-  body:has([data-language-control]):not(.messenger-page) .header nav { order:2; flex:1 1 100%; width:100%; min-width:0; flex-wrap:nowrap; }
-  body:has([data-language-control]):not(.messenger-page) .header .menu { flex:1; min-width:0; flex-wrap:wrap; }
-  body:has([data-language-control]):not(.messenger-page) .header .dropdown-container { flex-shrink:0; }
+  body:not(.messenger-page) .header .menu li a { padding:6px; font-size:14px; }
+  body:has(.header-container):not(.messenger-page) > main.container { box-sizing:border-box; padding-inline:16px; width:100%; }
 }
 @media (max-width:360px) {
-  body:has([data-language-control]):not(.messenger-page) .header .logo-img { width:48px; height:48px; margin-right:8px; }
-  body:has([data-language-control]):not(.messenger-page) .header .logo-text { font-size:22px; }
+  body:not(.messenger-page) .header .logo-img { width:48px; height:48px; margin-right:8px; }
+  body:not(.messenger-page) .header .logo-text { font-size:22px; }
 }
 
-.header .language-control select:focus-visible { outline-color:var(--button-text,#fff); }
 .language-control [role=status]:empty { display:none; }
 .language-control [role=status]:not(:empty) { position:absolute; inset-block-start:calc(100% + 6px); inset-inline-end:0; width:min(16rem,calc(100vw - 48px)); box-sizing:border-box; max-width:none; padding:8px 12px; color:var(--font-color-primary,#222); background:var(--card-background,#fff); border:1px solid var(--border-color,#ccc); border-radius:6px; z-index:4; }

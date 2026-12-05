@@ -13,8 +13,9 @@ await context.route('**/js/config.js', async route => {
 });
 const page = await context.newPage(), errors = [];
 page.on('pageerror', error => errors.push(error.message));
+const languageControl = '[data-language-switcher], [data-setting="language"]';
 async function ready(target = page) {
-  try { await target.locator('[data-language-switcher]').waitFor(); }
+  try { await target.locator('[data-language-style]').waitFor({ state: 'attached' }); }
   catch (error) {
     console.error('Localization startup failure', await target.evaluate(() => ({url:location.href,body:document.body.outerHTML.slice(0,1200)})));
     throw error;
@@ -24,7 +25,12 @@ async function ready(target = page) {
   await target.evaluate(() => document.fonts.ready);
 }
 async function switchTo(language, target = page) {
-  await target.locator('[data-language-switcher]').selectOption(language);
+  const control = target.locator(languageControl);
+  if (await control.count()) await control.selectOption(language);
+  else await target.evaluate(async value => {
+    const { changeLanguage } = await import('/js/i18n/preferences.js');
+    await changeLanguage(value);
+  }, language);
   await target.waitForFunction(value => document.documentElement.lang === value, language);
 }
 async function validateBindings(target = page) {
@@ -42,6 +48,7 @@ try {
   const authPages = ['login.html','register.html','forgot.html','verify-code.html','reset-password.html','2fa-verify.html'];
   for (const path of [...memberPages, ...authPages]) {
     await page.goto(`${origin}/${path}`); await ready();
+    assert.equal(await page.locator('[data-language-switcher]').count(), memberPages.includes(path) ? 0 : 1, path);
     await switchTo('hy');
     const draft = page.locator('input[type=search]:enabled, input[type=text]:enabled:not([readonly]), textarea:enabled').filter({ visible: true }).first();
     const hasDraft = await draft.count();
@@ -56,16 +63,15 @@ try {
     await page.setViewportSize({width,height:900});
     for (const path of memberPages) {
       await page.goto(`${origin}/${path}`); await ready(); await switchTo('en');
+      assert.equal(await page.locator('.header').locator(languageControl).count(), 0, `${path} ${width}: no language control in navigation`);
       const layout = await page.evaluate(() => {
         const header=document.querySelector('.header').getBoundingClientRect();
         const body=document.querySelector('body > .settings-container,body > .profile-container,body > main.container,body > .container,main');
-        const control=document.querySelector('[data-language-switcher]').getBoundingClientRect();
-        return { header:header.bottom,content:body.getBoundingClientRect().top,width:innerWidth,scroll:document.documentElement.scrollWidth,controlLeft:control.left,controlRight:control.right };
+        return { header:header.bottom,content:body.getBoundingClientRect().top,width:innerWidth,scroll:document.documentElement.scrollWidth };
       });
       if (layout.scroll > layout.width+1) console.error('Overflow elements', await page.evaluate(() => [...document.querySelectorAll('body *')].filter(node=>node.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(node=>({tag:node.tagName,className:node.className,text:node.textContent.slice(0,60),bounds:node.getBoundingClientRect().toJSON()}))));
       assert(layout.content >= layout.header-1,`${path} ${width}: header clears page content ${JSON.stringify(layout)}`);
       assert(layout.scroll <= layout.width+1,`${path} ${width}: translated layout does not overflow ${JSON.stringify(layout)}`);
-      assert(layout.controlLeft>=0 && layout.controlRight<=width,`${path} ${width}: language control stays reachable`);
     }
   }
   await page.setViewportSize({width:1280,height:900});
@@ -95,7 +101,7 @@ try {
     settings.update=async()=>{throw new Error('offline');};
   });
   const previousHeaderHeight=await page.locator('.header').evaluate(header=>header.getBoundingClientRect().height);
-  await page.locator('[data-language-switcher]').selectOption('en');
+  await page.locator('[data-setting=language]').selectOption('en');
   await page.locator('[data-language-status]').waitFor({state:'visible'});
   assert.equal(await page.locator('html').getAttribute('lang'),'hy');
   assert.equal(await page.locator('[data-setting=language]').inputValue(),'hy');

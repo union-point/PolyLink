@@ -49,18 +49,18 @@ export function mountLanguageSwitcher() {
     });
   }
   if (!document.querySelector('link[data-language-style]')) { const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = './css/language.css'; style.dataset.languageStyle = ''; document.head.append(style); }
-  if (!document.querySelector('[data-language-control]')) {
+  if (!document.querySelector('.header-container, [data-language-control]')) {
     const root = document.createElement('div'); root.dataset.languageControl = ''; root.className = 'language-control';
     const select = document.createElement('select'); select.dataset.languageSwitcher = ''; select.setAttribute('aria-label', 'Language'); select.setAttribute('data-i18n-aria-label', 'common.language');
     for (const [value, label] of [['hy', 'Հայերեն'], ['en', 'English']]) { const option = document.createElement('option'); option.value = value; option.textContent = label; select.append(option); }
     const status = document.createElement('span'); status.dataset.languageStatus = ''; status.setAttribute('role', 'status');
     root.append(select, status);
-    const header = document.querySelector('.header-container');
-    if (header) header.append(root); else { root.classList.add('language-control-auth'); document.body.prepend(root); }
+    root.classList.add('language-control-auth'); document.body.prepend(root);
   }
   for (const select of document.querySelectorAll('[data-language-switcher], [data-setting="language"]')) {
     select.onchange = async () => {
-      const status = document.querySelector('[data-language-status]'); if (status) { status.removeAttribute('data-i18n'); status.textContent = ''; }
+      const status = select.closest('[data-language-control], .settings-item')?.querySelector('[data-language-status]');
+      if (status) { status.removeAttribute('data-i18n'); status.textContent = ''; }
       try { await changeLanguage(select.value); }
       catch { if (status) bindText(status, 'common.languageSaveFailed'); }
       finally { syncControls(); }
