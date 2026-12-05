@@ -46,7 +46,7 @@ Invoke commands through the existing Maven exec entry point, e.g. `./backend/mvn
 
 Reply creation emits one deduplicated FORUM_REPLY event for the topic author, excluding self-replies. Both email and browser eligibility recheck admission, category preference and surviving content; email additionally requires EmailEnabled. Browser permission/device opt-in remain independent. No delivery after all site tabs close. Forum emails are generic notices with a discussion link; no user HTML. SMTP is at-least-once and can duplicate after a crash between sending and acknowledgement. Existing direct-message grouping/read/block/mute rules remain in effect.
 
-Deleting a topic explicitly removes all replies/likes/notification events. Deleting an individual reply removes its likes/events. Account deletion retains discussion content with anonymous authors, removes the account's likes and pending create-request records, and preserves own-contribution export until account deletion revokes access.
+Deleting a topic explicitly removes all replies/likes/notification events. Deleting an individual reply removes its likes/events. Account deletion removes the account’s topics and their full threads, its replies on other topics, and associated likes, activity and create-request records. Members can export their own contributions before account deletion revokes access.
 
 ## Reporting and takedown
 

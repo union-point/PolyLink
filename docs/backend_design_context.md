@@ -100,7 +100,7 @@ Message bodies and image payloads are encrypted client-side. The server validate
 
 Direct contact reuses a pair. Blocking prevents direct communication; mute and hide are per-user state. Group owners manage members and transfer ownership; membership changes invalidate stale sends/key transitions. Read state and history pagination are authoritative server operations. Local search works over loaded/decrypted history, not a server plaintext index.
 
-Deactivation immediately suspends access while retaining data and requires operator readmission. Deletion retains posts/comments/topics/replies with a neutral author, removes structured personal data and own encrypted message bodies/files, preserves necessary neutral references/tombstones, and cancels pending settings/export/activity state. Deletion-ledger replay and restore procedures remain essential; do not promise immediate erasure from backups. See M6 and the settings lifecycle updates.
+Deactivation immediately suspends access while retaining data and requires operator readmission. Deletion removes posts and topics with their full threads, the account’s comments and replies on surviving threads, structured personal data and own encrypted message bodies/files. It retains the account and messenger records needed for deletion replay and chat history. See M6 and the settings lifecycle documentation for cleanup of previously deleted accounts and backup restores.
 
 ## Settings, notifications and full export
 

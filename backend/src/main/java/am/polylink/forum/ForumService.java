@@ -347,7 +347,7 @@ public class ForumService {
                 user,
                 () -> {
                     own(existsTopic(id, true), user, expected);
-                    ForumMaintenanceCommand.deleteTopic(db, id);
+                    ForumDeletion.topic(db, id);
                     return null;
                 });
     }
@@ -358,11 +358,7 @@ public class ForumService {
                 user,
                 () -> {
                     own(lockReply(id), user, expected);
-                    db.update(
-                            "DELETE auth.ActivityNotifications WHERE Kind='FORUM_REPLY' AND ReplyId=?",
-                            id);
-                    db.update("DELETE dbo.ForumReplyLikes WHERE ReplyId=?", id);
-                    db.update("DELETE dbo.ForumReplies WHERE ReplyId=?", id);
+                    ForumDeletion.reply(db, id);
                     return null;
                 });
     }

@@ -132,7 +132,7 @@ Implement in-app delivery independently of the browser Notification permission. 
 5. Dispatch browser navigation by explicit kind for DIRECT_MESSAGE, FORUM_REPLY and POST_COMMENT; never treat an unknown kind as chat. The POST_COMMENT target is the individual announcement page. Suppress unavailable targets from new delivery; an already displayed link still resolves to the unavailable page after deletion.
 6. Add the post-comment category to settings UI/server/mock, default enabled; apply that category to in-app, optional browser and email delivery, with EmailEnabled controlling only email. Keep the new-listing category stored but explain its deferred status where needed; do not repurpose it. Extend the mock notifications path to exercise comment production, self-suppression and navigation.
 
-Preserve account export coverage for posts/comments and include the added timestamps/settings fields. Preserve retained content and neutral author attribution after account deletion; remove recipient/actor activity according to the existing lifecycle policy. Recheck new notification references and race behavior in both deactivate/delete and deletion replay tests.
+Preserve account export coverage for posts/comments and include the added timestamps/settings fields. The current account deletion policy removes an account’s posts with their full threads and its comments on other posts. Account deletion and ledger replay remove the associated activity references.
 
 ## 8. Delivery sequence and acceptance gates
 

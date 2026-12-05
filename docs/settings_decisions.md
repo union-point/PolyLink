@@ -64,7 +64,7 @@ Members may change their email to a valid address on any domain. A completed ema
 
 - Preserve the implemented deactivation policy: immediately suspend access, retain data, and require administrator intervention for reactivation.
 - Replace the blanket "delete all data" promise with an accurate explanation of erased and retained data.
-- Retain posts, comments, forum topics and replies with a non-identifying deleted-author representation so that other users' discussions survive. This is an approved target behavior and must be checked against existing lifecycle implementation before release.
+- Delete the departing account’s posts and forum topics with every comment and reply in those threads. Remove the account’s comments and replies from other threads and preserve the other contributions to those threads. Apply the same policy to previously deleted accounts through ledger replay.
 - Delete the caller's message bodies and attachments under the existing lifecycle policy. Preserve required neutral references/tombstones as described in M6.
 
 ## Remaining scope boundaries

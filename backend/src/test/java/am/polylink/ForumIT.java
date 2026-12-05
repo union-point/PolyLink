@@ -356,18 +356,23 @@ class ForumIT {
     }
 
     @Test
-    void exportAndAccountDeletionPreserveDiscussionsWithoutIdentity() throws Exception {
+    void exportAndAccountDeletionRemoveDiscussionsAndDependentRecords() throws Exception {
         var a = fixture.enroll("graduate");
         var b = fixture.enroll("lecturer");
         String id = topic(a).path("id").asText();
         var own = reply(a, id);
-        reply(b, id);
+        String peerReply = reply(b, id).path("id").asText();
+        String survivor = topic(b).path("id").asText();
+        String removed = reply(a, survivor).path("id").asText();
+        String kept = reply(b, survivor).path("id").asText();
         call(
-                a,
+                b,
                 "PUT",
                 "/forum/replies/" + own.path("id").asText() + "/like",
                 Map.of("liked", true),
                 200);
+        call(a, "PUT", "/forum/replies/" + kept + "/like", Map.of("liked", true), 200);
+        call(b, "PUT", "/forum/replies/" + removed + "/like", Map.of("liked", true), 200);
         var grant =
                 call(
                         a,
@@ -383,9 +388,29 @@ class ForumIT {
                 new Sessions.Principal(accounts.get(a.id()), UUID.randomUUID()),
                 new am.polylink.chat.AccountLifecycle.Request("1", a.secret()),
                 true);
-        var surviving = call(b, "GET", "/forum/topics/" + id, null, 200);
-        assertThat(surviving.path("replyCount").asInt()).isEqualTo(2);
-        assertThat(surviving.path("author").path("id").isNull()).isTrue();
+        call(b, "GET", "/forum/topics/" + id, null, 404);
+        call(b, "GET", "/forum/replies/" + peerReply, null, 404);
+        call(b, "GET", "/forum/replies/" + removed, null, 404);
+        assertThat(
+                        call(b, "GET", "/forum/topics/" + survivor, null, 200)
+                                .path("replyCount")
+                                .asInt())
+                .isEqualTo(1);
+        assertThat(call(b, "GET", "/forum/replies/" + kept, null, 200).path("likeCount").asInt())
+                .isZero();
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM dbo.ForumReplyLikes WHERE ReplyId IN (?,?)",
+                                Integer.class,
+                                own.path("id").asInt(),
+                                Integer.parseInt(removed)))
+                .isZero();
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM forum.CreateRequests WHERE Operation='reply' AND ResourceId=?",
+                                Integer.class,
+                                Integer.parseInt(peerReply)))
+                .isZero();
         assertThat(
                         db.queryForObject(
                                 "SELECT COUNT(*) FROM dbo.ForumReplyLikes WHERE UserId=?",
@@ -406,6 +431,96 @@ class ForumIT {
                                 a.id()))
                 .isZero();
         assertThat(a.browser().get("/forum/topics").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void ledgerReplayRemovesContentFromBeforeAndAfterLegacyDeletion() throws Exception {
+        var peer = fixture.enroll("lecturer");
+        String survivingTopic = topic(peer).path("id").asText();
+        for (boolean alreadyDeleted : List.of(false, true)) {
+            var user = fixture.enroll("graduate");
+            String topic = topic(user).path("id").asText();
+            String child = reply(peer, topic).path("id").asText();
+            String ownReply = reply(user, survivingTopic).path("id").asText();
+            if (alreadyDeleted) {
+                db.update(
+                        "UPDATE auth.AccountSecurity SET AdmissionStatus='DELETED' WHERE UserId=?",
+                        user.id());
+                db.update(
+                        "INSERT auth.AccountDeletions(UserId,DeletedAt) VALUES (?,'2020-01-01T00:00:00+00:00')",
+                        user.id());
+            }
+            var previousDeletion =
+                    alreadyDeleted
+                            ? db.queryForMap(
+                                    "SELECT * FROM auth.AccountDeletions WHERE UserId=?", user.id())
+                            : null;
+            lifecycle.replayDeletion(user.id());
+            var deletion =
+                    db.queryForMap("SELECT * FROM auth.AccountDeletions WHERE UserId=?", user.id());
+            if (alreadyDeleted) assertThat(deletion).isEqualTo(previousDeletion);
+            long credential = accounts.get(user.id()).credential();
+            lifecycle.replayDeletion(user.id());
+            assertThat(
+                            db.queryForMap(
+                                    "SELECT * FROM auth.AccountDeletions WHERE UserId=?",
+                                    user.id()))
+                    .isEqualTo(deletion);
+            assertThat(accounts.get(user.id()).credential()).isEqualTo(credential);
+            call(peer, "GET", "/forum/topics/" + topic, null, 404);
+            call(peer, "GET", "/forum/replies/" + child, null, 404);
+            call(peer, "GET", "/forum/replies/" + ownReply, null, 404);
+            call(peer, "GET", "/forum/topics/" + survivingTopic, null, 200);
+        }
+    }
+
+    @Test
+    void replyCreationSerializesWithAccountDeletion() throws Exception {
+        var owner = fixture.enroll("graduate");
+        var peer = fixture.enroll("lecturer");
+        String topic = topic(owner).path("id").asText();
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = new CountDownLatch(1);
+            var create =
+                    pool.submit(
+                            () -> {
+                                start.await();
+                                var response =
+                                        peer.browser()
+                                                .call(
+                                                        "POST",
+                                                        "/forum/topics/" + topic + "/replies",
+                                                        Map.of(
+                                                                "content",
+                                                                "<p>Concurrent</p>",
+                                                                "requestId",
+                                                                UUID.randomUUID().toString()));
+                                assertThat(response.statusCode()).isIn(201, 404);
+                                return null;
+                            });
+            var deletion =
+                    pool.submit(
+                            () -> {
+                                start.await();
+                                lifecycle.apply(
+                                        new Sessions.Principal(
+                                                accounts.get(owner.id()), UUID.randomUUID()),
+                                        new am.polylink.chat.AccountLifecycle.Request(
+                                                "1", owner.secret()),
+                                        true);
+                                return null;
+                            });
+            start.countDown();
+            create.get(15, TimeUnit.SECONDS);
+            deletion.get(15, TimeUnit.SECONDS);
+        }
+        call(peer, "GET", "/forum/topics/" + topic, null, 404);
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM dbo.ForumReplies WHERE TopicId=?",
+                                Integer.class,
+                                Integer.parseInt(topic)))
+                .isZero();
     }
 
     @Test

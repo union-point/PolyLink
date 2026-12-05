@@ -449,7 +449,7 @@ class PostsIT {
     }
 
     @Test
-    void eventFailureRollsBackCommentAndAccountDeletionRetainsNeutralContent() throws Exception {
+    void eventFailureRollsBackCommentAndAccountDeletionRemovesContent() throws Exception {
         var a = fixture.enroll("graduate");
         var b = fixture.enroll("lecturer");
         int id = Integer.parseInt(posts.create(a.id(), input()).get("id").toString());
@@ -469,8 +469,14 @@ class PostsIT {
                                 Integer.class,
                                 id))
                 .isZero();
-        posts.createComment(a.id(), id, Map.of("text", "Retained self"));
-        posts.createComment(b.id(), id, Map.of("text", "Retained other"));
+        posts.createComment(a.id(), id, Map.of("text", "Own thread"));
+        posts.createComment(b.id(), id, Map.of("text", "Peer in deleted thread"));
+        String other = call(b, "POST", "/posts", input(), 201).path("id").asText();
+        call(a, "POST", "/posts/" + other + "/comments", Map.of("text", "Remove"), 201);
+        String kept =
+                call(b, "POST", "/posts/" + other + "/comments", Map.of("text", "Keep"), 201)
+                        .path("id")
+                        .asText();
         var grant =
                 call(
                         a,
@@ -494,14 +500,38 @@ class PostsIT {
                                 .get(0)
                                 .has("postCommentNotifications"))
                 .isTrue();
-        lifecycle.apply(
-                new Sessions.Principal(accounts.get(a.id()), UUID.randomUUID()),
-                new am.polylink.chat.AccountLifecycle.Request("1", a.secret()),
-                true);
-        var surviving = posts.get(b.id(), id);
-        assertThat(surviving.get("commentCount")).isEqualTo(2);
-        assertThat(((Map<?, ?>) surviving.get("author")).get("id")).isNull();
-        posts.createComment(b.id(), id, Map.of("text", "Still readable"));
+        var principal = new Sessions.Principal(accounts.get(a.id()), UUID.randomUUID());
+        var request = new am.polylink.chat.AccountLifecycle.Request("1", a.secret());
+        db.execute(
+                "CREATE TRIGGER dbo.TestAccountDeletionRollback ON dbo.Posts AFTER DELETE AS THROW 51000,'test rollback',1");
+        try {
+            assertThatThrownBy(() -> lifecycle.apply(principal, request, true))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+            assertThat(accounts.get(a.id()).admission()).isEqualTo("ADMITTED");
+            assertThat(posts.get(b.id(), id).get("commentCount")).isEqualTo(2);
+            assertThat(
+                            db.queryForObject(
+                                    "SELECT COUNT(*) FROM auth.ActivityNotifications WHERE PostId=?",
+                                    Integer.class,
+                                    id))
+                    .isEqualTo(1);
+        } finally {
+            db.execute("DROP TRIGGER dbo.TestAccountDeletionRollback");
+        }
+        lifecycle.apply(principal, request, true);
+        call(b, "GET", "/posts/" + id, null, 404);
+        call(b, "GET", "/posts/" + id + "/comments", null, 404);
+        assertThat(call(b, "GET", "/posts/" + other, null, 200).path("commentCount").asInt())
+                .isEqualTo(1);
+        assertThat(
+                        call(b, "GET", "/posts/" + other + "/comments", null, 200)
+                                .path("items")
+                                .get(0)
+                                .path("id")
+                                .asText())
+                .isEqualTo(kept);
+        assertThat(call(b, "GET", "/posts?userId=" + a.id(), null, 200).path("items").isEmpty())
+                .isTrue();
         assertThat(
                         db.queryForObject(
                                 "SELECT COUNT(*) FROM auth.ActivityNotifications WHERE UserId=? OR ActorId=?",
@@ -510,7 +540,7 @@ class PostsIT {
                                 a.id()))
                 .isZero();
         lifecycle.replayDeletion(a.id());
-        assertThat(posts.get(b.id(), id).get("commentCount")).isEqualTo(3);
+        call(b, "GET", "/posts/" + id, null, 404);
     }
 
     @Test
@@ -606,7 +636,8 @@ class PostsIT {
                                     try {
                                         posts.createComment(
                                                 b.id(), id, Map.of("text", "Lifecycle race"));
-                                    } catch (AuthFailure expected) {
+                                    } catch (am.polylink.posts.PostsFailure expected) {
+                                        if (!delete) throw expected;
                                     }
                                     return true;
                                 });
@@ -635,8 +666,10 @@ class PostsIT {
                     .isZero();
             assertThat((List<?>) notifications.history(b.id(), "").get("items")).isEmpty();
             if (delete) {
-                assertThat(((Map<?, ?>) posts.get(b.id(), id).get("author")).get("id")).isNull();
+                call(b, "GET", "/posts/" + id, null, 404);
                 lifecycle.replayDeletion(a.id());
+            } else {
+                assertThat(posts.get(b.id(), id).get("commentCount")).isEqualTo(1);
             }
         }
     }

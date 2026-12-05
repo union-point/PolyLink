@@ -1,6 +1,8 @@
 package am.polylink.chat;
 
 import am.polylink.auth.*;
+import am.polylink.forum.ForumDeletion;
+import am.polylink.posts.PostDeletion;
 import java.util.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -92,7 +94,10 @@ public class AccountLifecycle {
                                             chat.db,
                                             "SELECT UserId FROM auth.AccountDeletions WHERE UserId=?",
                                             caller)
-                                    .isEmpty()) return null;
+                                    .isEmpty()) {
+                        deleteContent(caller);
+                        return null;
+                    }
                     if (!restoring) {
                         account.requireAdmitted();
                         if (account.credential() != credential) throw AuthFailure.conflict();
@@ -110,6 +115,7 @@ public class AccountLifecycle {
                             throw AuthFailure.conflict();
                         locked.put(room, row);
                     }
+                    if (delete) deleteContent(caller);
                     chat.db.update("DELETE auth.EmailChanges WHERE UserId=?", caller);
                     chat.db.update("DELETE auth.ExportGrants WHERE UserId=?", caller);
                     chat.db.update(
@@ -125,16 +131,12 @@ public class AccountLifecycle {
                         chat.db.update("DELETE auth.ProfileCovers WHERE UserId=?", caller);
                         chat.db.update("DELETE auth.RegistryClaims WHERE UserId=?", caller);
                         chat.db.update("DELETE auth.EnrollmentSessions WHERE UserId=?", caller);
-                        chat.db.update(
-                                "IF OBJECT_ID(N'forum.CreateRequests') IS NOT NULL DELETE forum.CreateRequests WHERE UserId=?",
-                                caller);
                         for (String table :
                                 java.util.List.of(
                                         "Education",
                                         "Certificates",
                                         "WorkExperience",
                                         "Lecturers",
-                                        "ForumReplyLikes",
                                         "UserNotificationSettings"))
                             chat.db.update("DELETE dbo." + table + " WHERE UserId=?", caller);
                         for (var entry : locked.entrySet()) {
@@ -226,5 +228,10 @@ public class AccountLifecycle {
                                 caller);
                     return null;
                 });
+    }
+
+    private void deleteContent(int user) {
+        PostDeletion.forAccount(chat.db, user);
+        ForumDeletion.forAccount(chat.db, user);
     }
 }

@@ -184,7 +184,7 @@ public final class ForumMaintenanceCommand {
                     reason,
                     OffsetDateTime.now(ZoneOffset.UTC),
                     count);
-            deleteTopic(db, topic);
+            ForumDeletion.topic(db, topic);
             connection.commit();
         } catch (Exception e) {
             connection.rollback();
@@ -192,15 +192,5 @@ public final class ForumMaintenanceCommand {
         } finally {
             connection.setAutoCommit(auto);
         }
-    }
-
-    static void deleteTopic(JdbcTemplate db, int topic) {
-        db.update(
-                "DELETE auth.ActivityNotifications WHERE Kind='FORUM_REPLY' AND TopicId=?", topic);
-        db.update(
-                "DELETE l FROM dbo.ForumReplyLikes l JOIN dbo.ForumReplies r ON r.ReplyId=l.ReplyId WHERE r.TopicId=?",
-                topic);
-        db.update("DELETE dbo.ForumReplies WHERE TopicId=?", topic);
-        db.update("DELETE dbo.ForumTopics WHERE TopicId=?", topic);
     }
 }

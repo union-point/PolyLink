@@ -326,11 +326,7 @@ public class PostsService {
                 post,
                 () -> {
                     own(parent(post, true), user);
-                    db.update(
-                            "DELETE auth.ActivityNotifications WHERE Kind='POST_COMMENT' AND PostId=?",
-                            post);
-                    db.update("DELETE dbo.PostComments WHERE PostId=?", post);
-                    db.update("DELETE dbo.Posts WHERE PostId=?", post);
+                    PostDeletion.post(db, post);
                     return null;
                 });
     }
@@ -394,11 +390,7 @@ public class PostsService {
                 post,
                 () -> {
                     own(lockedComment(post, id), user);
-                    db.update(
-                            "DELETE auth.ActivityNotifications WHERE Kind='POST_COMMENT' AND PostId=? AND CommentId=?",
-                            post,
-                            id);
-                    db.update("DELETE dbo.PostComments WHERE PostId=? AND CommentId=?", post, id);
+                    PostDeletion.comment(db, post, id);
                     return null;
                 });
     }
