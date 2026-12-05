@@ -45,10 +45,11 @@ try {
   // All ten member pages, then six public authentication pages. Enrollment has its own restricted session.
   const memberPages = ['profile.html','user.html?id=2','search.html','settings.html','message.html?room=room-2',
     'events.html','post.html?id=1','forum.html','new-topic.html','topic.html?id=topic-1'];
-  const authPages = ['login.html','register.html','forgot.html','verify-code.html','reset-password.html','2fa-verify.html'];
-  for (const path of [...memberPages, ...authPages]) {
+  const authEntryPages = ['login.html','register.html'];
+  const authPagesWithSwitcher = ['forgot.html','verify-code.html','reset-password.html','2fa-verify.html'];
+  for (const path of [...memberPages, ...authEntryPages, ...authPagesWithSwitcher]) {
     await page.goto(`${origin}/${path}`); await ready();
-    assert.equal(await page.locator('[data-language-switcher]').count(), memberPages.includes(path) ? 0 : 1, path);
+    assert.equal(await page.locator('[data-language-switcher]').count(), authPagesWithSwitcher.includes(path) ? 1 : 0, path);
     await switchTo('hy');
     const draft = page.locator('input[type=search]:enabled, input[type=text]:enabled:not([readonly]), textarea:enabled').filter({ visible: true }).first();
     const hasDraft = await draft.count();
@@ -73,6 +74,11 @@ try {
       assert(layout.content >= layout.header-1,`${path} ${width}: header clears page content ${JSON.stringify(layout)}`);
       assert(layout.scroll <= layout.width+1,`${path} ${width}: translated layout does not overflow ${JSON.stringify(layout)}`);
     }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of authEntryPages) {
+    await page.goto(`${origin}/${path}`); await ready();
+    assert.equal(await page.locator(languageControl).count(), 0, `${path}: no language selector on mobile`);
   }
   await page.setViewportSize({width:1280,height:900});
   await page.goto(`${origin}/settings.html`); await ready();
@@ -107,14 +113,22 @@ try {
   assert.equal(await page.locator('[data-setting=language]').inputValue(),'hy');
   assert.equal(await page.locator('.header').evaluate(header=>header.getBoundingClientRect().height),previousHeaderHeight,'Save failure feedback must not resize navigation');
   await page.evaluate(async()=>{const {settings}=await import('/js/services/index.js');settings.update=window.restoreSettingsUpdate;});
-  await page.goto(`${origin}/register.html`); await ready(); await switchTo('en');
+  await switchTo('en');
+  for (const path of authEntryPages) {
+    await page.goto(`${origin}/${path}`); await ready();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en', `${path}: keeps the language saved in Settings`);
+  }
+  await page.locator('#firstname').fill('Demo');
+  await page.locator('#lastname').fill('Graduate');
+  await page.locator('#email').fill('new.graduate@polytechnic.am');
+  await page.locator('#password').fill('DemoPass123!');
+  await page.locator('#confirm').fill('DemoPass123!');
+  await page.locator('#submit-btn').click();
+  await page.waitForURL('**/profile_info.html'); await ready();
   assert.equal(await page.evaluate(async () => {
-    const { auth } = await import('/js/services/index.js');
-    await auth.register({ firstName:'Demo',lastName:'Graduate',email:'new.graduate@polytechnic.am',password:'DemoPass123!',language:'en' });
     const {transaction}=await import('/js/data/mock/store.js');
     return transaction(state=>state.settings[state.enrollmentUserId].language);
-  }), 'en', 'Registration initializes the selected account language');
-  await page.goto(`${origin}/profile_info.html`); await ready();
+  }), 'en', 'Registration initializes the account with the active language');
   // Keep a known enabled form field and the underlying official option value across switching.
   const enrollmentInput = page.locator('#profile-info-form input:not([type]):enabled:not([readonly])').first();
   const enrollmentBefore = await enrollmentInput.inputValue();
