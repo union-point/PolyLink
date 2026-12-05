@@ -85,7 +85,7 @@ test('the first direct send seals a room and message together and replays the sa
   await assert.rejects(client.sendDirect('2',{text:'  '}),{code:'VALIDATION'});
   await assert.rejects(client.sendDirect('2',{text:'First encrypted message'}),{code:'NETWORK'});
   assert.equal(f.records.size,1);
-  assert.equal((await client.sendDirect('2',{text:'First encrypted message'})).sequence,'1');
+  assert.equal((await client.send(posts[0].roomId,{text:'First encrypted message',directPeer:'2'})).sequence,'1');
   assert.deepEqual(posts[0],posts[1]);
   assert.equal(f.records.size,0);
 

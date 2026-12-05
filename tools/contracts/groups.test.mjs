@@ -8,7 +8,7 @@ function fixture(){
   const context={session:{user:{id:'1'},versions:{vaultKey:'1'}},vaultKey:s.randombytes_buf(32),vault:{identities:[]}};
   const store={get:async id=>structuredClone(records.get(id)),put:async record=>records.set(record.id,structuredClone(record)),remove:async id=>records.delete(id)};
   const recipients=pairs.map((p,i)=>({userId:String(i+1),identityVersion:'1',publicKey:b64(p.publicKey)}));
-  return {records,context,store,identity:{withKeys:work=>work(context)},pairs,recipients};
+  return {records,context,store,identity:{withKeys:work=>work(context),withLocalKeys:work=>work(context)},pairs,recipients};
 }
 test('group creation persists encrypted operation and replays identical room/key bytes after reload',async()=>{
   const f=fixture();let lost=true,prepared=0;const posts=[];
@@ -54,6 +54,21 @@ test('composer drafts survive reload only inside vault-encrypted storage and cle
   const f=fixture(),room=crypto.randomUUID(),api={request:async()=>{throw new Error('Drafts need no HTTP request');}};
   await createEncryptedChat(api,f.identity,f.store).saveDraft(room,'M6 private composer canary');assert.equal(f.records.size,1);assert(!JSON.stringify([...f.records.values()]).includes('M6 private composer canary'));
   const restored=createEncryptedChat(api,f.identity,f.store);assert.equal(await restored.loadDraft(room),'M6 private composer canary');await restored.saveDraft(room,'');assert.equal(await restored.loadDraft(room),'');assert.equal(f.records.size,0);
+});
+test('unsent direct drafts are local, account-scoped and cleared by whitespace',async()=>{
+  const f=fixture(),peer='contact:2',text='Local direct draft',unavailable=()=>assert.fail('Drafts need unlocked local keys only');
+  const api={request:unavailable};
+  const client=()=>createEncryptedChat(api,{withLocalKeys:work=>work(f.context),withKeys:unavailable},f.store);
+  await client().saveDraft(peer,text);
+  assert.equal(await client().loadDraft(peer),text);
+  assert.equal(await client().loadDraft('contact:3'),'');
+  f.context.session.user.id='3';
+  assert.equal(await client().loadDraft(peer),'');
+  f.context.session.user.id='1';
+  assert(!JSON.stringify([...f.records.values()]).includes(text));
+  await client().saveDraft(peer,'  ');
+  assert.equal(await client().loadDraft(peer),'');
+  assert.equal(f.records.size,0);
 });
 test('an inaccessible saved send cannot wedge history after rejoining a new interval',async()=>{
   const f=fixture(),room=crypto.randomUUID();let sent=0,reads=0;

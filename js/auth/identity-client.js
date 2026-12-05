@@ -265,7 +265,10 @@ export function createIdentityClient(api){
     isUnlocked(){return !!vaultKey;},
     async withKeys(work){
       await client.me();
-      if(!session||!vaultKey||!vault)throw new DataError('KEY_LOCKED','Sign in with your password to open encrypted messages.');
+      return client.withLocalKeys(work);
+    },
+    withLocalKeys(work){
+      if(!session||!vaultKey||!vault||api.isLoggedOut())throw new DataError('KEY_LOCKED','Sign in with your password to open encrypted messages.');
       return work({session,vault,vaultKey});
     },
     close(){forget();channel?.close();}

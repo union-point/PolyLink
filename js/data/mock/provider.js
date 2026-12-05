@@ -111,8 +111,20 @@ function memberChange(room){room.membershipVersion=(BigInt(room.membershipVersio
 function compareUserIds(a,b){return /^\d+$/.test(a)&&/^\d+$/.test(b)?(BigInt(a)<BigInt(b)?-1:BigInt(a)>BigInt(b)?1:0):a.localeCompare(b);}
 function leaveMember(room,id){room.participants=room.participants.filter(person=>person!==id);memberChange(room);if(!room.participants.length)room.closed=true;}
 const operations = {
-  'chat.saveDraft':(state,id,text)=>{preference(roomForUser(state,id),me(state).id).draft=text;},
-  'chat.loadDraft':(state,id)=>preference(roomForUser(state,id),me(state).id).draft||'',
+  'chat.saveDraft':(state,id,text)=>{
+    const own=me(state).id;
+    if(!id.startsWith('contact:')){
+      preference(roomForUser(state,id),own).draft=text.trim()?text:'';
+      return;
+    }
+    if(text.trim()){
+      state.contactDrafts??={};
+      (state.contactDrafts[own]??={})[id]=text;
+    }else if(state.contactDrafts?.[own])delete state.contactDrafts[own][id];
+  },
+  'chat.loadDraft':(state,id)=>id.startsWith('contact:')
+    ?state.contactDrafts?.[me(state).id]?.[id]||''
+    :preference(roomForUser(state,id),me(state).id).draft||'',
   'chat.createGroup':(state,{name,userIds})=>{
     name=String(name||'').trim();const ids=[...new Set([me(state).id,...userIds.map(String)])];
     if(!name||name.length>100||ids.length<2||ids.length>100||ids.some(id=>find(state.users,id).status!=='active'))throw new DataError('VALIDATION','Choose a name and 2–100 active participants.');
@@ -125,7 +137,7 @@ const operations = {
   'chat.removeParticipant':(state,id,target)=>{const room=groupOwner(state,id);target=String(target);if(!room.participants.includes(target)||target===me(state).id)throw new DataError('VALIDATION','Choose another member.');leaveMember(room,target);return {roomId:id};},
   'chat.leaveGroup':(state,id)=>{const room=roomForUser(state,id),own=me(state).id;if(!room.isGroup)throw new DataError('VALIDATION','This is not a group.');if(room.ownerId===own&&room.participants.length>1)throw new DataError('OWNER_TRANSFER_REQUIRED','Transfer ownership before leaving.');leaveMember(room,own);return {roomId:id};},
   'auth.me': state => state.sessionUserId ? profile(state, me(state)) : null,
-  'auth.logout': state => { state.sessionUserId = null; return null; },
+  'auth.logout': state => { if(state.contactDrafts)delete state.contactDrafts[state.sessionUserId];state.sessionUserId = null; return null; },
   'auth.uploadEnrollmentAvatar':(state,content)=>{
     const user=enrollmentUser(state),id=nextId(state,'media');
     state.media=state.media.filter(item=>`media:${item.id}`!==user.avatar);
@@ -344,6 +356,7 @@ const operations = {
     if (state.credentials[id] !== data.digest) throw new DataError('UNAUTHORIZED', 'Սխալ գաղտնաբառ։');
     state.activity=state.activity.filter(item=>item.userId!==id&&item.actorId!==id);
     deleteAccountContent(state, new Set([id]));
+    if(state.contactDrafts)delete state.contactDrafts[id];
     for (const key of ['education', 'certificates', 'media']) state[key] = state[key].filter(item => item.userId !== id);
 
     state.messages.forEach(item=>{if(item.senderId===id){item.senderId=null;item.text='Message deleted';item.attachment=null;item.deleted=true;}});
@@ -439,7 +452,7 @@ export function createMockProvider() {
       const files=assets.map((asset,index)=>[`files/asset-${index+1}`,Uint8Array.from(atob(asset.dataUrl.split(',')[1]),c=>c.charCodeAt(0))]);
       return zip([['data.json',JSON.stringify(result,null,2)],['manifest.json',JSON.stringify({version:1,exportedAt:now(),unavailable:[],files:assets.map((asset,index)=>({id:asset.id,path:`files/asset-${index+1}`,type:asset.type}))},null,2)],...files]);
     }
-    return hydrate(result);
+    return operation==='chat.loadDraft'?result:hydrate(result);
   }
   return {
     call,

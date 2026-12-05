@@ -169,6 +169,29 @@ export function createEncryptedChat(api,identity,store=outboxStore){
       }
     }));
   }
+  async function sendInRoom(room,{text,file},context){
+    text=text.trim();if(text.length>5000)throw new DataError('VALIDATION','Enter at most 5,000 characters.');
+    const old=await pending(context,room);
+    let prepared=file?await encryptImage(file,room,context.session.user.id):null;
+    if(old&&!old.rejected){
+      const saved=await flush(context,room,old);await store.remove(outboxId(context,room));
+      if(old.text!==text||old.fileSignature!==(prepared?.fileSignature))throw new DataError('OUTBOX_RESOLVED','Your previous message was delivered. Send this draft again.');return saved;
+    }
+    // Only an explicit unsaved rejection permits a fresh message operation. Reuse immutable staged bytes.
+    if(old?.rejected&&old.upload&&prepared&&prepared.fileSignature===old.fileSignature)prepared={upload:old.upload,attachment:old.attachment,fileSignature:old.fileSignature};
+    if(!text&&!prepared)throw new DataError('VALIDATION','Enter a message or choose an image.');
+    for(let attempt=0;attempt<3;attempt++){
+      const bundle=await ready(room,context),snapshot=bundle.snapshot,operationId=crypto.randomUUID();let key;
+      try{
+        key=await roomKey(room,bundle,snapshot.versions.roomKey,context);
+        const packet=await seal(JSON.stringify({text,attachment:prepared?.attachment??null}),key,aad('message',room,context.session.user.id,operationId,snapshot.versions.roomKey,snapshot.versions.membership));
+        const operation={text,...(prepared??{}),request:{operationId,expected:snapshot.versions,recipientVersions:versionList(snapshot),packet,attachmentId:prepared?.attachment.id??null}};
+        await persist(context,room,operation);
+        try{const saved=await flush(context,room,operation);await store.remove(outboxId(context,room));return saved;}
+        catch(error){if(!['KEY_STALE_NOT_SAVED','ROOM_KEY_PENDING'].includes(error.code)||attempt===2)throw error;}
+      }finally{key?.fill(0);}
+    }
+  }
   return {
     async resumeRotation(){return identity.withKeys(async()=>{
       let cursor=null;const rooms=[];
@@ -185,8 +208,8 @@ export function createEncryptedChat(api,identity,store=outboxStore){
       rotateLater(rooms.filter(room=>room.canSend&&room.keySnapshot?.keyState!=='ready').map(room=>room.id));
       return rooms;
     });},
-    saveDraft:(room,text)=>locked(`draft:${room}`,()=>identity.withKeys(async context=>{if(text){await persist(context,`draft:${room}`,{text,request:{operationId:crypto.randomUUID()}});}else await store.remove(outboxId(context,`draft:${room}`));})),
-    loadDraft:room=>identity.withKeys(async context=>{try{return (await pending(context,`draft:${room}`))?.text||'';}catch(error){if(error.code==='STORAGE_UNAVAILABLE')return '';throw error;}}),
+    saveDraft:(room,text)=>locked(`draft:${room}`,()=>identity.withLocalKeys(async context=>{if(text.trim()){await persist(context,`draft:${room}`,{text,request:{operationId:crypto.randomUUID()}});}else await store.remove(outboxId(context,`draft:${room}`));})),
+    loadDraft:room=>locked(`draft:${room}`,()=>identity.withLocalKeys(async context=>{try{return (await pending(context,`draft:${room}`))?.text||'';}catch(error){if(error.code==='STORAGE_UNAVAILABLE')return '';throw error;}})),
     createGroup:({name,userIds})=>groupMutation('create',null,{name,userIds}),
     participants:room=>identity.withKeys(()=>call('participants',room)),
     addParticipant:(room,userId)=>groupMutation('add',room,{userId:String(userId)}),
@@ -211,7 +234,7 @@ export function createEncryptedChat(api,identity,store=outboxStore){
       return {exportedAt:new Date().toISOString(),user:context.session.user,messages,unavailable};
     });},
     directContact:peer=>identity.withKeys(()=>call('directContact',peer)),
-    async sendDirect(peer,{text='',file}={}){
+    async sendDirect(peer,{text='',file,existingRoom}={}){
       text=text.trim();
       if(!text&&!file)throw new DataError('VALIDATION','Enter a message or choose an image.');
       if(text.length>5000)throw new DataError('VALIDATION','Enter at most 5,000 characters.');
@@ -241,9 +264,10 @@ export function createEncryptedChat(api,identity,store=outboxStore){
             if(!['REVISION_CONFLICT','KEY_STALE_NOT_SAVED'].includes(error.code))throw error;
           }
         }
+        if(existingRoom)return locked(existingRoom,()=>sendInRoom(existingRoom,{text,file},context));
         for(let attempt=0;attempt<3;attempt++){
           const roomId=crypto.randomUUID(),contact=await call('directContact',peer,roomId);
-          if(contact.roomId)return this.send(contact.roomId,{text,file});
+          if(contact.roomId)return locked(contact.roomId,()=>sendInRoom(contact.roomId,{text,file},context));
           const snapshot=contact.snapshot;
           if(snapshot.keyState==='recipient_unconfigured')throw new DataError('ROOM_KEY_PENDING','A participant has not completed encrypted account setup.');
           const prepared=file?await encryptImage(file,roomId,context.session.user.id):null;
@@ -268,29 +292,10 @@ export function createEncryptedChat(api,identity,store=outboxStore){
         if(BigInt(response.nextAfter)<=BigInt(after))throw new DataError('CONTRACT','History cursor did not advance.');after=response.nextAfter;
       }while(true);return items;
     },
-    async send(room,{text='',file}={}){return locked(room,()=>identity.withKeys(async context=>{
-      text=text.trim();if(text.length>5000)throw new DataError('VALIDATION','Enter at most 5,000 characters.');
-      const old=await pending(context,room);
-      let prepared=file?await encryptImage(file,room,context.session.user.id):null;
-      if(old&&!old.rejected){
-        const saved=await flush(context,room,old);await store.remove(outboxId(context,room));
-        if(old.text!==text||old.fileSignature!==(prepared?.fileSignature))throw new DataError('OUTBOX_RESOLVED','Your previous message was delivered. Send this draft again.');return saved;
-      }
-      // Only an explicit unsaved rejection permits a fresh message operation. Reuse immutable staged bytes.
-      if(old?.rejected&&old.upload&&prepared&&prepared.fileSignature===old.fileSignature)prepared={upload:old.upload,attachment:old.attachment,fileSignature:old.fileSignature};
-      if(!text&&!prepared)throw new DataError('VALIDATION','Enter a message or choose an image.');
-      for(let attempt=0;attempt<3;attempt++){
-        const bundle=await ready(room,context),snapshot=bundle.snapshot,operationId=crypto.randomUUID();let key;
-        try{
-          key=await roomKey(room,bundle,snapshot.versions.roomKey,context);
-          const packet=await seal(JSON.stringify({text,attachment:prepared?.attachment??null}),key,aad('message',room,context.session.user.id,operationId,snapshot.versions.roomKey,snapshot.versions.membership));
-          const operation={text,...(prepared??{}),request:{operationId,expected:snapshot.versions,recipientVersions:versionList(snapshot),packet,attachmentId:prepared?.attachment.id??null}};
-          await persist(context,room,operation);
-          try{const saved=await flush(context,room,operation);await store.remove(outboxId(context,room));return saved;}
-          catch(error){if(!['KEY_STALE_NOT_SAVED','ROOM_KEY_PENDING'].includes(error.code)||attempt===2)throw error;}
-        }finally{key?.fill(0);}
-      }
-    }));},
+    send(room,{text='',file,directPeer}={}){
+      if(directPeer)return this.sendDirect(directPeer,{text,file,existingRoom:room});
+      return locked(room,()=>identity.withKeys(context=>sendInRoom(room,{text,file},context)));
+    },
     read:(room,throughSequence)=>identity.withKeys(()=>call('read',room,String(throughSequence))),
     mute:(room,value)=>identity.withKeys(()=>call('mute',room,value)),
     hide:room=>identity.withKeys(async()=>{const result=await call('hide',room);release(room);return result;}),
