@@ -1,6 +1,6 @@
 # People search implementation
 
-Implemented 26 October 2026 from [the agreed plan](search_implementation_plan.md). The defaults in its section 3 are adopted. Search is available when identity is enabled, independently of the messenger flag; all three endpoints require a regular admitted session, never an enrollment session.
+People search is implemented in the backend and frontend. Search is available when identity is enabled, independently of the messenger flag; all three endpoints require a regular admitted session, never an enrollment session.
 
 ## API
 
@@ -43,19 +43,10 @@ Chat opening still calls `openDirectWithUnblock`: own-account contact is disable
 
 ## Data and performance boundaries
 
-Schema and enrollment code were checked: `Education` has the documented FK/date fields, but registry enrollment does not insert Education. No registry or flat user fields are substituted for missing education. Existing accounts without education appear in the unfiltered catalog; selecting an education filter excludes them. Populating verified education and delivering profile education mutation endpoints remain separate work. No production data or schema migration is changed here.
+Enrollment creates education records from registry data. Members can also manage education through the [profile API](profile_implementation.md). Accounts without education remain discoverable without education filters.
 
 The baseline has a clustered EducationId primary key and no search-specific Education index. The SQL integration fixture captures the SQL Server estimated plan of the same query with escaped synthetic fixture literals to `backend/target/search-query-plan.xml` and reports elapsed time and SQL-read count. It checks a match after the first 200 catalog entries and a complete 211-user traversal. The final local fixture measured about 55 ms for the matching page, with exactly two reads. Its estimated plan uses a clustered scan for Education, nested loops and a sort; this is a regression fixture, not a production load benchmark. Before large-scale rollout, evaluate Education indexes starting with UserId plus filter FKs/EndDate against representative data and write costs through the existing migration workflow. `%q%` is deliberately not advertised as an index seek.
 
 ## Verification
 
-- `npm ci --prefix tools/contracts --ignore-scripts` followed by `npm test --prefix tools/contracts`: 57 passing contracts, including matching, minimal DTO, HTTP forwarding, cursor validation, legacy arrays and existing direct/group chat contracts.
-- With the normal private local environment loaded, set `DB_TEST_ADMIN_PASSWORD` / `DB_TEST_ADMIN_USERNAME` and run `python3 tools/m1/verify.py --search`. It creates a disposable `polylink_m1_*` database and temporary TLS OpenBao/Mailpit containers, runs SearchIT, ChatIT and GroupIT, then cleans up. Normal Maven unit tests and formatting checks run as part of verify.
-- SearchIT checks same-record predicates, multiple matched education records, null fields/dates, literal Unicode/LIKE characters, no-education users, closed-profile projection and direct 404, owner access flag, disabled accounts, signed query/caller-bound cursors, 100-item limits, deterministic 211-user pagination and legacy arrays. It asserts exactly two SQL reads for a nonempty filtered page and captures its plan.
-- Serve the repository (`python3 -m http.server 8012 --bind 127.0.0.1`) and run `node tools/m1/search-browser.mjs`. This uses an isolated service fixture without changing application config. It checks filter failure/retry, cards/disclosure/escaping/privacy controls, append error/retry, duplicate clicks, stale responses, query/filter resets, empty results and desktop/mobile layout. Screenshots go to `/tmp/polylink-search-{desktop,mobile}.png`.
-
-The first full database run passed search and chat/group checks but hit two email-delivery failures in existing EnrollmentIT/RecoveryIT. The focused rerun passed those suites along with SearchIT, ChatIT and GroupIT. An additional verification run reproduced a mail-related 503 in a different existing EnrollmentIT case. The dedicated `--search` runner covers search/chat/group regression; full database runs continue to include the mail suites. These failures were not hidden or converted into test skips.
-
-
-Mail follow-up, 27 October 2026: the intermittent delivery failures were traced to Mailpit reverse DNS delaying the SMTP greeting past the unchanged five-second client timeout. The disposable fixture and local Compose now disable reverse DNS and the fixture checks HTTP/SMTP readiness before tests. A controlled unavailable-DNS comparison reproduced 8/8 greeting timeouts before the fix and 0/8 after it; the regression delivered/captured 80 messages in 1.3 seconds. See [SMTP troubleshooting](../tools/local/README.md#smtp-timeouts-in-disposable-acceptance-tests).
-The fixed full run passed 58 SQL/API tests and 16 backend unit tests; two additional fresh-database mail runs passed 21 tests each without delivery failures.
+Run `npm test --prefix tools/contracts` for client contracts and `make test-full` for the disposable SQL and browser acceptance suite. See [local testing](../tools/local/README.md).

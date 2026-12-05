@@ -1,6 +1,6 @@
 # Settings backend
 
-Product authority: [approved settings decisions](settings_decisions.md). For publications, the newer [posts decisions](posts_decisions.md) supersede historical new-announcement notification proposals.
+See [posts implementation](posts_implementation.md) for publication notifications.
 
 ## Deployment
 
@@ -27,16 +27,6 @@ The schema supports DIRECT_MESSAGE, ANNOUNCEMENT, FORUM_REPLY and V18 POST_COMME
 
 Activity emails aggregate eligible unread chat events after a 60-second delay. Workers claim rows with a two-minute retry lease, release SQL locks before SMTP, and retry failures. Delivery is at least once: SMTP success followed by a process failure before recording completion can produce a duplicate. Browser notifications share category settings, use browser-specific opt-in/permission and coordinate tabs with Web Locks. Unsupported browsers show an actionable error. Live polling stops after site tabs close; retained post-comment activity remains available on reopening.
 
-Closed profiles remain in search with canOpenProfile=false; other members receive 404 for profile reads. Search never returns email. Public profile DTOs omit authentication metadata. V15 adds a separate public enrollment-avatar endpoint (see [enrollment avatars](registry_enrollment.md#enrollment-avatars-v15)); V22 profile avatar/cover uploads use managed public URLs even for private profiles, as explicitly approved in the [profile decisions](profile_decisions.md). Deactivation disables managed-image retrieval and deletion erases their stored bytes; see [profile operations](profile_implementation.md). Legacy external public URLs have no managed erasure mapping.
+Closed profiles remain in search with canOpenProfile=false; other members receive 404 for profile reads. Search never returns email. Public profile DTOs omit authentication metadata. V15 adds a separate public enrollment-avatar endpoint (see [enrollment avatars](registry_enrollment.md#enrollment-avatars-v15)); V22 profile avatar/cover uploads use managed public URLs even for private profiles, as described in [profile operations](profile_implementation.md). Deactivation disables managed-image retrieval and deletion erases their stored bytes; see [profile operations](profile_implementation.md). Legacy external public URLs have no managed erasure mapping.
 
 Deactivation retains data and requires operator readmission. Deletion removes the account’s posts and forum topics with their full threads, plus comments and replies the account wrote in other threads. Related activity, reply likes and create-request records are removed in the same transaction as the account’s structured personal data, own encrypted message bodies/files and pending settings/export state. Use the [deletion ledger procedure](messenger/m6.md#deployment-and-operations) to clean up previously deleted accounts during deployment and after backup restores. Production backup retention and old-mailbox recovery remain separate release tasks.
-
-## Verification — 24 October 2026
-
-- `./mvnw verify`: compilation, formatting, executable JAR and all nine database-free tests pass.
-- The complete disposable SQL/OpenBao TLS/SMTP backend profile passes: 42 integration tests plus the nine ordinary tests, zero failures and zero skips. This includes fresh and V9 upgrades, preference preservation, strict patches, public/closed profile reads, staged email proofs, request replacement/attempt limits, preserved secondary sessions, factor changes, export grants/expiry, event deduplication and mute/read filtering.
-- `node --test tools/contracts/*.test.mjs`: 41 tests pass, zero skips. ZIP output is read independently with Python zipfile; Unicode/binary data, archive limits, header grants, browser permission handling and async acceptance polling are covered.
-- All M1–M6 browser phases pass with the final code: setup/resume/email factor, encrypted messaging, continuity, settings persistence/privacy, password-confirmed ZIP download, password change, local/service recovery, M5 HTTP/mock interactions and M6 HTTP/mock membership/export/lifecycle scenarios. The final browser-only rerun follows the successful complete backend profile; it skips rerunning that unchanged SQL phase after test-helper-only fixes.
-- Browser checks now wait for actual settings event handlers and HTTP completion; the shared async polling helper waits for resolved predicates and survives expected security-flow navigation. M5/M6 selectors match the current Armenian interface, and M6 assertions inspect the new ZIP export rather than assuming the former message-only JSON result.
-
-Only uniquely named disposable databases and test dependencies were created/migrated by acceptance. The working database and running backend were not migrated/restarted. Production backup expiry, external legacy-file storage migration and old-mailbox recovery are not claimed by these checks. Native notification permission behavior is covered by a controlled test; OS notification presentation itself was not manually verified.

@@ -1,6 +1,6 @@
 # Profile API and operations
 
-Implemented 6 November 2026 under the [approved decisions](profile_decisions.md) and [implementation plan](profile_implementation_plan.md). Apply V22 explicitly before starting this backend/frontend pair. Identity must be enabled; the profile API has no separate feature flag. Announcements still require `POSTS_ENABLED`; direct contact requires `MESSENGER_ENABLED`.
+Profile editing is implemented in the backend and frontend. Apply V22 explicitly before starting this backend/frontend pair. Identity must be enabled; the profile API has no separate feature flag. Announcements still require `POSTS_ENABLED`; direct contact requires `MESSENGER_ENABLED`.
 
 ## Access and editing
 
@@ -40,6 +40,4 @@ The password-authorized export grant also protects `GET /account/export/profile-
 
 Run `bash tools/local/test.sh --profile` for contract/unit checks, isolated SQL/SMTP/Transit integration, and HTTP/mock browser scenarios. Supply disposable-database administrator credentials as described in local testing documentation. No shared database is migrated by this acceptance command. `DatabaseMigrationIT` separately verifies historical upgrades, including preserved legacy dates and repeat V22 validation.
 
-Owner forms preserve input after failed saves, prevent duplicate submissions, confirm discard/deletion, restore focus and expose keyboard controls. Browser scenarios exercise both roles, loading retries, certificate save retries, reload persistence, education precision, credential links, uploads, announcements/comments and owner/member projections. The full profile UI remains Armenian.
-
-Acceptance on 6 November 2026 passed: 22 database-free Java tests; 69 client contract tests; 23 profile/enrollment/identity/search SQL and HTTP integration tests; all 17 historical migration checks; and HTTP/mock Chromium profile scenarios for both graduate and lecturer accounts. Browser checks include explicit mobile overflow assertions, screenshot review, and profile-to-messenger navigation. The standard local tooling/contract checks also passed. All infrastructure and data used for integration were disposable; the working database was not migrated and no release was deployed.
+Owner forms preserve input after failed saves, prevent duplicate submissions, confirm discard/deletion, restore focus and expose keyboard controls. Browser scenarios exercise both roles, loading retries, certificate save retries, reload persistence, education precision, credential links, uploads, announcements/comments and owner/member projections. The profile UI supports Armenian and English; see [localization](localization.md).

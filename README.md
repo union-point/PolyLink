@@ -2,7 +2,7 @@
 
 A university networking application for graduates and lecturers, built with Java 25, Spring Boot and vanilla JavaScript. It supports registry-based enrollment, encrypted direct/group messaging, a career forum, announcements with comments, account settings and email-based recovery. Encryption-key setup is automatic. The interface supports Armenian and English; user-generated content stays in its original language.
 
-General profile editing APIs remain unavailable in HTTP mode. Messenger, forum, announcement and comment APIs are enabled by default; see the [posts implementation and rollout procedure](docs/posts_implementation.md). See the [documentation index](docs/README.md) for current capabilities and limitations.
+Profile editing, education, certificates and managed images are available in HTTP mode; see the [profile API](docs/profile_implementation.md). Messenger, forum, announcement and comment APIs are enabled by default; see the [posts implementation and rollout procedure](docs/posts_implementation.md). See the [documentation index](docs/README.md) for current capabilities and limitations.
 
 ## Requirements — Linux and macOS
 
@@ -117,4 +117,4 @@ The browser check uses isolated mock data without editing `js/config.js`. It cov
 
 ## Further documentation
 
-Use the [documentation index](docs/README.md) for architecture, product decisions, API contracts, operator runbooks and historical milestone evidence. Start with [live testing](LIVE_TESTING.md) for manual checks or [local tooling](tools/local/README.md) for setup troubleshooting.
+Use the [documentation index](docs/README.md) for architecture, API contracts and operator runbooks. Start with [manual checks](docs/manual-checks.md) or [local tooling](tools/local/README.md) for setup troubleshooting.

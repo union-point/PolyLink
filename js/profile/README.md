@@ -14,5 +14,5 @@ public profile selected by `user.html?id=...`. Both use async feature services.
 Theme, confirmation, notification, dates and session behavior live in `../shared/ui.js`.
 Rendering uses escaped text, sanitized rich HTML and safe URLs from `../shared/content.js`.
 No profile module accesses Axios, IndexedDB or persisted user identity directly.
-See the [profile API](../../docs/profile_implementation.md), [frontend architecture](../../docs/frontend_context.md) for HTTP limitations and
-[live testing](../../LIVE_TESTING.md) for manual checks.
+See the [profile API](../../docs/profile_implementation.md) and
+[manual checks](../../docs/manual-checks.md) for manual checks.

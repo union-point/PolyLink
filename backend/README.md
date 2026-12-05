@@ -66,9 +66,8 @@ The Maven `-Pdatabase-tests verify` profile requires real SQL test-admin credent
 
 ## Contracts and limitations
 
-- [Backend architecture](../docs/backend_design_context.md) maps implemented capabilities and migrations.
 - [Registry enrollment](../docs/registry_enrollment.md), [settings/export](../docs/settings_backend.md) and [forum](../docs/forum_implementation.md) describe current APIs and operations.
-- [Messenger handoffs](../docs/README.md#historical-implementation-evidence) retain security, lifecycle, migration and dated acceptance details.
+- [Messenger documentation](../docs/messenger/README.md) covers security, lifecycle, contracts and migration guidance.
 - [Profile operations](../docs/profile_implementation.md) cover headline/biography editing, reference-based education, certificates, managed public images, export and lifecycle.
 - M7 platform, restore and retention release checks remain outstanding. Test success in disposable databases does not establish the schema version of a running installation.
 

@@ -16,4 +16,4 @@ Translate only explicit interface bindings. Preserve user content and academic r
 
 Use native semantic buttons, links and labeled controls, with visible keyboard focus. Language selectors display the autonyms **Հայերեն** and **English**. Errors, loading, empty states and confirmations use the shared localized owners. Confirmations inside native dialogs stay in that dialog's interactive layer, and Escape dismisses only the confirmation.
 
-Product behavior is maintained in [frontend context](docs/frontend_context.md), [settings decisions](docs/settings_decisions.md) and feature contracts linked from [the documentation index](docs/README.md). Translation authoring and verification are documented in [localization](docs/localization.md).
+Product behavior is documented in the [settings API](docs/settings_backend.md) and feature contracts linked from [the documentation index](docs/README.md). Translation authoring and verification are documented in [localization](docs/localization.md).

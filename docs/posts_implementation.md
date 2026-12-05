@@ -1,6 +1,6 @@
 # Posts and announcement implementation
 
-Implemented 29 October 2026 against [approved decisions](posts_decisions.md) and the [implementation plan](posts_implementation_plan.md). This implementation supersedes earlier publication proposals in settings/specification-gap documents. New-announcement delivery remains deferred; `POST_COMMENT` is a separate event.
+Posts and comments are implemented in the backend and frontend. New-announcement delivery remains deferred; `POST_COMMENT` is a separate event.
 
 ## Availability and behavior
 

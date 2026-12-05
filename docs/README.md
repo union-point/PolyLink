@@ -1,37 +1,25 @@
 # Documentation index
 
-Start with the [project quickstart](../README.md). This index separates current behavior, approved policy and historical implementation evidence.
+Start with the [project quickstart](../README.md).
 
-## Current implementation and operations
+## Setup and operations
 
-| Document | Use |
-| --- | --- |
-| [Backend setup](../backend/README.md) | Configuration, feature flags, migration and test commands. |
-| [Local tooling](../tools/local/README.md) | Generated private configuration, TLS and test runners. |
-| [OpenBao runbook](../infra/openbao/README.md) | Operator custody, unseal and Transit operations. |
-| [Live testing](../LIVE_TESTING.md) | Manual account, messaging and recovery checks. |
-| [Backend architecture](backend_design_context.md) | Implemented capabilities and schema evolution. |
-| [Interface localization](localization.md) | Armenian/English scope, preference behavior, catalogs and verification. |
-| [Frontend architecture](frontend_context.md) | Page ownership, provider boundaries and HTTP limitations. |
-| [Profile API](profile_implementation.md) | Editing, education/certificates, public images, export and lifecycle. |
-| [Profile modules](../js/profile/README.md) | Profile controller responsibilities. |
-| [Registry enrollment](registry_enrollment.md) | Admission, academic verification, avatars and maintenance. |
-| [Settings API](settings_backend.md) | Preferences, notification delivery and full export. |
-| [People search](search_implementation.md) | Search API, education matching, privacy, pagination and verification. |
-| [Forum API and operations](forum_implementation.md) | Discussion contracts, historical backfill and takedowns. |
-| [Schema workflow](messenger/schema-and-migrations.md) | Guarded explicit migrations and transaction rules. |
-| [Remaining decisions](specification_gaps.md) | Unimplemented feature contracts and release gates. |
+- [Backend setup and migrations](../backend/README.md)
+- [Local tooling and troubleshooting](../tools/local/README.md)
+- [OpenBao operator runbook](../infra/openbao/README.md)
+- [Manual application checks](manual-checks.md)
+- [Maintenance procedures](../tools/maintenance/README.md)
+- [Schema inventory and migration workflow](messenger/schema-and-migrations.md)
 
-## Product and protocol authority
+## Architecture and features
 
-- [Authorization decisions](authorization_plan.md), [settings decisions](settings_decisions.md) and [forum decisions](forum_decisions.md) preserve approved policy.
-- [Profile decisions](profile_decisions.md) record the agreed profile-page behavior; the [implementation plan](profile_implementation_plan.md) covers delivery and verification.
-- [Posts decisions](posts_decisions.md) define the approved announcement/comment behavior; the [posts implementation plan](posts_implementation_plan.md) covers the pending server, UI, migration and notification work.
-- [Messenger specification](messenger_spec.md) defines the agreed security and messaging behavior.
-- [PLK1 format](messenger/crypto-format.md), [OpenAPI](messenger/contracts/openapi.yaml) and [payload schemas](messenger/contracts/client-payloads.schema.json) define versioned formats. Later controllers and implementation handoffs cover additions to the original API snapshot.
+- [Interface conventions](../DESIGN.md) and [localization](localization.md)
+- [Registry enrollment](registry_enrollment.md)
+- [Profile API](profile_implementation.md) and [frontend profile modules](../js/profile/README.md)
+- [Settings and notifications](settings_backend.md)
+- [People search](search_implementation.md)
+- [Forum API and operations](forum_implementation.md)
+- [Posts and comments](posts_implementation.md)
+- [Messenger specification, contracts and operations](messenger/README.md)
 
-## Historical implementation evidence
-
-The [messenger plan](messenger_implementation_plan.md) and milestone records [M0](messenger/README.md), [M1](messenger/m1.md), [M2](messenger/m2.md), [M3](messenger/m3.md), [M4](messenger/m4.md), [M5](messenger/m5.md) and [M6](messenger/m6.md) retain dated acceptance evidence. Their original scope, feature defaults and invitation instructions are historical; use current setup and enrollment docs for execution. M7 platform/release and joint restore checks remain outstanding.
-
-The obsolete backend foundation plan, frontend refactoring diary and JavaScript documentation redirect were removed after consolidating their useful guidance into current architecture and testing docs. Their history remains in Git. Machine-specific database notes under `db/` are local reference material, not shared provisioning instructions.
+Historical plans, decision records and complete milestone records may be kept locally under `docs/archive/`; that directory is not tracked by Git and is not part of a fresh checkout.
