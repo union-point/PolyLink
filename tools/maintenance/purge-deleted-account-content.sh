@@ -47,19 +47,23 @@ if [[ -z $port ]]; then
 fi
 
 export DB_HOST=127.0.0.1 DB_PORT="$port" DB_NAME="$database" DB_TRUST_SERVER_CERTIFICATE=true
-export MIGRATION_DB_USERNAME=sa
-printf 'Checking SQL Server credentials in container %s\n' "$container"
-MIGRATION_DB_PASSWORD=$(docker exec "$container" printenv MSSQL_SA_PASSWORD) ||
-  fail "could not read MSSQL_SA_PASSWORD from container '$container'. Check that it is running and configured with that variable."
-[[ -n $MIGRATION_DB_PASSWORD ]] ||
-  fail "MSSQL_SA_PASSWORD is empty in container '$container'."
-export MIGRATION_DB_PASSWORD
+if [[ -n ${MIGRATION_DB_USERNAME:-} || -n ${MIGRATION_DB_PASSWORD:-} ]]; then
+  [[ -n ${MIGRATION_DB_USERNAME:-} && -n ${MIGRATION_DB_PASSWORD:-} ]] ||
+    fail 'set both MIGRATION_DB_USERNAME and MIGRATION_DB_PASSWORD to use credentials from the environment.'
+  printf 'Using SQL migration credentials from the environment\n'
+else
+  printf 'Checking SQL Server credentials in container %s\n' "$container"
+  MIGRATION_DB_USERNAME=sa
+  MIGRATION_DB_PASSWORD=$(docker exec "$container" printenv MSSQL_SA_PASSWORD) ||
+    fail "could not read MSSQL_SA_PASSWORD from container '$container'. Set MIGRATION_DB_USERNAME and MIGRATION_DB_PASSWORD in the local environment."
+  [[ -n $MIGRATION_DB_PASSWORD ]] ||
+    fail "MSSQL_SA_PASSWORD is empty in container '$container'. Set MIGRATION_DB_USERNAME and MIGRATION_DB_PASSWORD in the local environment."
+fi
+export MIGRATION_DB_USERNAME MIGRATION_DB_PASSWORD
 
 sql() {
-  docker exec -i "$container" sh -c '
-    SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd \
-      -S localhost -d "$1" -U sa -C -b
-  ' sh "$database"
+  SQLCMDPASSWORD="$MIGRATION_DB_PASSWORD" docker exec -i --env SQLCMDPASSWORD "$container" \
+    /opt/mssql-tools18/bin/sqlcmd -S localhost -d "$database" -U "$MIGRATION_DB_USERNAME" -C -b
 }
 
 maintenance() {

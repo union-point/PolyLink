@@ -11,10 +11,12 @@ bash tools/maintenance/purge-deleted-account-content.sh \
   polylink-backend-sqlserver-1 polylink "$HOME/polylink-backups"
 ```
 
-Replace the container and database names with the actual targets. The script is
-for the existing database in the local Docker setup. It uses the container’s
-SQL Server administrator credential and its published port. Apply any pending
-schema upgrades through the normal migration procedure before running it.
+Replace the container and database names with the actual targets. Set
+`MIGRATION_DB_USERNAME` and `MIGRATION_DB_PASSWORD` in your private local
+environment before sourcing `tools/local/env.sh`. Use an account that can
+back up and verify the database and run deletion replay. When both variables
+are unset, the script uses `sa` and the container’s `MSSQL_SA_PASSWORD`.
+Apply any pending schema upgrades through the normal migration procedure first.
 
 Each run creates a private output directory containing a verified SQL Server
 backup copied from the container and the exported deletion ledger. The script
