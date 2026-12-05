@@ -52,7 +52,7 @@ For an already-created **empty** database, use `-Dexec.args=fresh` instead. An e
 
 ### 4. Check registry eligibility
 
-New accounts require a **`polytechnic.am`** address and matching university registry details. Graduates need their diploma number, first/last names, specialization and study years; lecturers need official names, registration email and department, plus a selected profession. Reference choices load from the database. Import verified lecturer names before enabling real lecturer enrollment; V14 does not invent names or seed identities. Invitations are retired. Existing admitted accounts keep access.
+Registration accepts email addresses from any domain. Graduates must match their diploma number, first and last names, specialization and study years. Lecturers must sign up with the address recorded in the lecturer registry, match their official names and department, and select a profession. Both roles verify the sign-up address by email. Reference choices load from the database. Import verified lecturer names before enabling real lecturer enrollment. Invitations are retired. Existing admitted accounts keep access.
 
 For synthetic users, use the disposable acceptance suite below; it seeds its own registry data. See [enrollment and operator guidance](docs/registry_enrollment.md) for the API, expiry, recovery and rollout rules.
 
@@ -111,7 +111,7 @@ Stop app servers with Ctrl+C; retain the database, OpenBao volumes and private l
 
 To explore the independent mock UI without a backend, set `dataMode: 'mock'` in `js/config.js`, then run `python3 server.py --port 8001` and open [Profile](http://localhost:8001/profile.html). After demo logout, use `demo.alumni@polytechnic.am` or `demo.lecturer@polytechnic.am` with `DemoPass123!`; the fictional verification code is `123456`.
 
-[Developer controls](http://localhost:8001/dev-tools.html) reset the mock dataset and inject demo events. For a new demo enrollment, use `new.graduate@polytechnic.am`, names `Demo` / `Graduate`, diploma `DEMO-2025`, the first specialization and years 2021–2025. A lecturer demo uses `new.lecturer@polytechnic.am`, names `Demo` / `Lecturer`, and the first department/profession. Both use code `123456`.
+[Developer controls](http://localhost:8001/dev-tools.html) reset the mock dataset and inject demo events. For a new demo enrollment, use `new.graduate@example.com`, names `Demo` / `Graduate`, diploma `DEMO-2025`, the first specialization and years 2021–2025. A lecturer demo uses `new.lecturer@polytechnic.am`, names `Demo` / `Lecturer`, and the first department/profession. Both use code `123456`.
 
 Mock accounts/codes do not authenticate against the real backend. Restore `dataMode: 'http'` before following the real-app instructions.
 

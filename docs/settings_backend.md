@@ -11,7 +11,7 @@ V10 preserves visibility/language and existing notification values, fills missin
 ## API
 
 - `GET /settings`, `PATCH /settings`: eight mutable preference fields (including default-on `postCommentNotifications` from V18); `twoFactorEnabled` is read-only here. Unknown fields, nulls and boolean coercion are rejected. The `language` field accepts only `hy` and `en`; rejected saves leave the active interface unchanged. Theme and browser opt-in remain local.
-- `POST /account/email-change/start`: `email`, `loginSecret`, `expectedCredential`. Return `status: challenge`, `requestId`, `stage: OLD|NEW`, `expiresAt`, `resendAfter`.
+- `POST /account/email-change/start` accepts `email`, `loginSecret`, and `expectedCredential`. The proposed address can use any domain. The response includes `status: challenge`, `requestId`, `stage: OLD|NEW`, `expiresAt`, and `resendAfter`.
 - `POST /account/email-change/verify`: `requestId`, `code`. OLD verification advances to NEW; NEW verification completes with the new email. New requests supersede old requests; email changes preserve sessions and crypto versions.
 - `POST /account/email-change/resend`: `requestId`; 60-second cooldown, 10-minute code expiry, five failed attempts per stage. Account rate limits additionally bound issuance and verification.
 - `PUT /account/email-factor`: `enabled`, `loginSecret`, `expectedCredential`; password proof only. Pending email-change requests and login challenges are cancelled.
