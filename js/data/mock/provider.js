@@ -3,6 +3,7 @@ import { profileOptions, upgradeProfiles, saveEducation, profileUpdate } from '.
 import { postOperations, activityOperations, upgradePostsState } from './posts-state.js';
 import { searchOperations } from './search-state.js';
 import { forumOperations, upgradeForumState } from './forum-state.js';
+import { deleteAccountContent } from './content-deletion.js';
 import { upgradeChatState, preference, blocked as isBlocked, canSend, visibleMessages, markRead, hideRoom, appendMessage, messagePage } from './chat-state.js';
 import { validateImageBytes } from '../../crypto/images.js';
 import { transaction, nextId } from './store.js';
@@ -333,17 +334,16 @@ const operations = {
     const user = me(state), id = user.id;
     if (state.credentials[id] !== data.digest) throw new DataError('UNAUTHORIZED', 'Սխալ գաղտնաբառ։');
     state.activity=state.activity.filter(item=>item.userId!==id&&item.actorId!==id);
-    const topicIds = state.topics.filter(item => item.userId === id).map(item => item.id);
+    deleteAccountContent(state, new Set([id]));
     for (const key of ['education', 'certificates', 'media']) state[key] = state[key].filter(item => item.userId !== id);
 
-    state.replies.forEach(item => { item.likes = item.likes.filter(userId => userId !== id); });
     state.messages.forEach(item=>{if(item.senderId===id){item.senderId=null;item.text='Message deleted';item.attachment=null;item.deleted=true;}});
     state.rooms.forEach(room=>{if(!room.participants.includes(id))return;if(room.isGroup){leaveMember(room,id);if(room.ownerId===id){room.ownerId=room.participants.filter(person=>state.users.find(u=>u.id===person)?.status==='active').sort(compareUserIds)[0]||null;if(!room.ownerId)room.closed=true;}}else room.closed=true;delete room.preferences[id];});
     state.rooms = state.rooms.filter(room => room.participants.length);
     state.blocks = state.blocks.filter(item => item.userId !== id && item.targetId !== id);
     state.challenges = state.challenges.filter(item => item.userId !== id);
     delete user.registryClaim; delete user.enrollment;
-    Object.assign(user,{status:'deleted',name:'Deleted account',firstName:'Deleted',lastName:'account',email:`deleted-${id}@deleted.invalid`,avatar:'',cover:'',description:''}); delete state.credentials[id]; delete state.settings[id]; state.forumRequests=(state.forumRequests||[]).filter(item=>item.user!==id); state.sessionUserId = null;
+    Object.assign(user,{status:'deleted',name:'Deleted account',firstName:'Deleted',lastName:'account',email:`deleted-${id}@deleted.invalid`,avatar:'',cover:'',description:''}); delete state.credentials[id]; delete state.settings[id]; state.sessionUserId = null;
     return null;
   },
   'settings.export': (state,data) => {
@@ -380,6 +380,11 @@ export function createMockProvider() {
     if (!operations[operation]) throw new DataError('UNSUPPORTED', 'Այս գործողությունը հասանելի չէ։');
     const scenario = await transaction(state => {
       upgradeChatState(state); upgradeForumState(state); upgradePostsState(state);
+      if (!state.accountContentCleanupApplied) {
+        const deleted = state.users.filter(user => user.status === 'deleted');
+        deleteAccountContent(state, new Set(deleted.map(user => user.id)));
+        state.accountContentCleanupApplied = true;
+      }
       const failure = state.scenario.failures[operation];
       delete state.scenario.failures[operation];
       return { latency: state.scenario.latency, failure };

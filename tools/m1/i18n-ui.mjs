@@ -82,6 +82,21 @@ try {
   }
   await page.setViewportSize({width:1280,height:900});
   await page.goto(`${origin}/settings.html`); await ready();
+  for (const [language, discussion, peer, backups] of [
+    ['en', /forum topics/, /other members/, /Backups/],
+    ['hy', /ֆորումի/, /այլ օգտատերերի/, /պահուստային/i],
+  ]) {
+    await switchTo(language);
+    assert.match(await page.locator('[data-i18n="settings.deleteDescription"]').innerText(), discussion);
+    await page.locator('.danger-zone .btn-danger').click();
+    const confirmation = page.locator('#confirm-text');
+    await confirmation.waitFor();
+    const text = await confirmation.innerText();
+    for (const phrase of [discussion, peer, backups]) assert.match(text, phrase);
+    assert.equal(await page.locator('#confirm-password-delete').evaluate(input => input === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    await confirmation.waitFor({state:'hidden'});
+  }
   assert.equal(await page.evaluate(async () => {
     const { transaction } = await import('/js/data/mock/store.js');
     await transaction(state => { state.settings[state.sessionUserId].language='ru'; state.users[0].description='Unchanged Հայերեն content'; },{write:true});

@@ -12,6 +12,33 @@ try{
     else await page.goto(process.env.M1_FRONTEND+'/login.html');
     const result=await page.evaluate(async role=>{
       const {auth,search,settings,profiles}=await import('/js/services/index.js');
+      const {transaction}=await import('/js/data/mock/store.js');
+      const seedDiscussions=(state,owner,prefix)=>{
+        const peer=state.users.find(user=>user.id!==owner && user.status==='active').id;
+        const owned=prefix+'-owned', surviving=prefix+'-surviving';
+        const parents=[{id:owned,userId:owner},{id:surviving,userId:peer}];
+        state.posts.push(...parents);
+        state.topics.push(...parents);
+        const contributions=[
+          {id:prefix+'-peer-in-owned',parent:owned,userId:peer},
+          {id:prefix+'-own-in-surviving',parent:surviving,userId:owner},
+          {id:prefix+'-kept',parent:surviving,userId:peer},
+        ];
+        for (const {id,parent,userId} of contributions) {
+          state.comments.push({id,postId:parent,userId});
+          state.replies.push({id,topicId:parent,userId,likes:[owner]});
+          state.forumRequests.push({op:'reply',id,user:userId});
+          state.activity.push({kind:'POST_COMMENT',postId:parent,commentId:id});
+        }
+      };
+      const remainingDiscussions=prefix=>transaction(state=>[
+        state.posts.filter(item=>item.id.startsWith(prefix)).map(item=>item.id),
+        state.topics.filter(item=>item.id.startsWith(prefix)).map(item=>item.id),
+        state.comments.filter(item=>item.id.startsWith(prefix)).map(item=>item.id),
+        state.replies.filter(item=>item.id.startsWith(prefix)).map(item=>[item.id,item.likes]),
+        state.forumRequests.filter(item=>item.id.startsWith(prefix)).map(item=>item.id),
+        state.activity.filter(item=>item.commentId?.startsWith(prefix)).map(item=>item.commentId),
+      ]);
       const email=role==='graduate'?'new.graduate@mail.example.test':'new.lecturer@polytechnic.am',password='Demo enrollment!4',firstName='Demo',lastName=role==='graduate'?'Graduate':'Lecturer';
       const registered=await auth.register({email,password,firstName,lastName,role});
       const before=await auth.me();let denied;try{await search.people();}catch(error){denied=error.code;}
@@ -29,10 +56,24 @@ try{
       if (completed.email !== newEmail) throw new Error('Mock email change did not use the external address');
       await auth.logout();
       await auth.login({ email: newEmail, password });
+      await transaction(state=>seedDiscussions(state,login.user.id,'current'),{write:true});
       await settings.deleteAccount({password});
-      return {registered:registered.status,before,denied,mismatch,admittedWithoutSession,role:login.user.role,onboarded:login.user.onboardingComplete,privateFields,settings:!!exported};
+      const current=await remainingDiscussions('current');
+      await transaction(state=>{
+        const id='legacy-deleted';
+        state.users.push({id,status:'deleted'});
+        delete state.accountContentCleanupApplied;
+        seedDiscussions(state,id,'legacy');
+      },{write:true});
+      await auth.me();
+      const legacy=await remainingDiscussions('legacy');
+      return {registered:registered.status,before,denied,mismatch,admittedWithoutSession,role:login.user.role,onboarded:login.user.onboardingComplete,privateFields,settings:!!exported,current,legacy};
     },role);
-    assert.deepEqual(result,{registered:'enrollment',before:null,denied:'UNAUTHORIZED',mismatch:'REGISTRY_MISMATCH',admittedWithoutSession:null,role,onboarded:true,privateFields:[],settings:true});
+    const surviving=prefix=>[
+      [prefix+'-surviving'],[prefix+'-surviving'],[prefix+'-kept'],
+      [[prefix+'-kept',[]]],[prefix+'-kept'],[prefix+'-kept'],
+    ];
+    assert.deepEqual(result,{registered:'enrollment',before:null,denied:'UNAUTHORIZED',mismatch:'REGISTRY_MISMATCH',admittedWithoutSession:null,role,onboarded:true,privateFields:[],settings:true,current:surviving('current'),legacy:surviving('legacy')});
     await context.close();
   }
   console.log('Enrollment mock browser acceptance passed: both registries, restricted access, editable mismatches, email admission, private fields and deletion.');
