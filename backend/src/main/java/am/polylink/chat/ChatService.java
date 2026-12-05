@@ -47,6 +47,9 @@ public class ChatService {
 
     // SQL Server victims retry the entire transaction, never an individual statement.
     <T> T transaction(Supplier<T> work) {
+        // Composite writes own rollback and retry for all of their steps.
+        if (org.springframework.transaction.support.TransactionSynchronizationManager
+                .isActualTransactionActive()) return work.get();
         for (int attempt = 0; ; attempt++) {
             try {
                 return tx.execute(status -> work.get());
@@ -92,61 +95,134 @@ public class ChatService {
                 room);
     }
 
+    private List<Integer> lockDirect(int caller, int peer) {
+        if (caller == peer) throw AuthFailure.invalid();
+        var ids = List.of(Math.min(caller, peer), Math.max(caller, peer));
+        for (int id : ids) {
+            try {
+                accounts.lock(id).requireAdmitted();
+            } catch (AuthFailure e) {
+                throw missing();
+            }
+        }
+        return ids;
+    }
+
+    private void requireDirectAvailable(int caller, int peer) {
+        if (db.queryForObject(
+                        "SELECT COUNT(*) FROM messaging.Blocks WHERE UserId=? AND TargetId=?",
+                        Integer.class,
+                        caller,
+                        peer)
+                > 0)
+            throw new AuthFailure(
+                    403,
+                    "DIRECT_BLOCKED_BY_YOU",
+                    "Դուք արգելափակել եք այս օգտատիրոջը։ Կապ հաստատելու համար ապաարգելափակեք նրան։");
+        if (blocked(caller, peer))
+            throw new AuthFailure(
+                    403, "DIRECT_UNAVAILABLE", "Այս օգտատիրոջ հետ հաղորդակցությունն անհասանելի է։");
+    }
+
+    private UUID directRoom(List<Integer> ids) {
+        var rows =
+                Rows.query(
+                        db,
+                        "SELECT RoomId FROM messaging.DirectPairs WHERE LowerUserId=? AND HigherUserId=?",
+                        ids.getFirst(),
+                        ids.getLast());
+        return rows.isEmpty() ? null : UUID.fromString(rows.getFirst().get("RoomId").toString());
+    }
+
+    private void createDirect(UUID room, List<Integer> ids) {
+        db.update(
+                "INSERT messaging.Rooms(RoomId,IsGroup,Closed,MembershipVersion,LastSequence,CreatedAt) VALUES (?,0,0,1,0,?)",
+                room,
+                now());
+        db.update(
+                "INSERT messaging.DirectPairs VALUES (?,?,?)", ids.getFirst(), ids.getLast(), room);
+        for (int id : ids)
+            db.update("INSERT messaging.Participants VALUES (?,?,1,0,0,0,0)", room, id);
+    }
+
     public Map<String, Object> direct(int caller, String target) {
         int peer = user(target);
-        if (caller == peer) throw AuthFailure.invalid();
         return transaction(
                 () -> {
-                    for (int id : new TreeSet<>(List.of(caller, peer))) {
-                        try {
-                            accounts.lock(id).requireAdmitted();
-                        } catch (AuthFailure e) {
-                            throw missing();
-                        }
-                    }
-                    if (db.queryForObject(
-                                    "SELECT COUNT(*) FROM messaging.Blocks WHERE UserId=? AND TargetId=?",
-                                    Integer.class,
-                                    caller,
-                                    peer)
-                            > 0)
-                        throw new AuthFailure(
-                                403,
-                                "DIRECT_BLOCKED_BY_YOU",
-                                "Դուք արգելափակել եք այս օգտատիրոջը։ Կապ հաստատելու համար ապաարգելափակեք նրան։");
-                    if (blocked(caller, peer))
-                        throw new AuthFailure(
-                                403,
-                                "DIRECT_UNAVAILABLE",
-                                "Այս օգտատիրոջ հետ հաղորդակցությունն անհասանելի է։");
-                    int lower = Math.min(caller, peer), higher = Math.max(caller, peer);
-                    var existing =
-                            Rows.query(
-                                    db,
-                                    "SELECT RoomId FROM messaging.DirectPairs WHERE LowerUserId=? AND HigherUserId=?",
-                                    lower,
-                                    higher);
-                    UUID room;
-                    if (existing.isEmpty()) {
+                    var ids = lockDirect(caller, peer);
+                    requireDirectAvailable(caller, peer);
+                    var room = directRoom(ids);
+                    if (room == null) {
                         room = UUID.randomUUID();
-                        db.update(
-                                "INSERT messaging.Rooms(RoomId,IsGroup,Closed,MembershipVersion,LastSequence,CreatedAt) VALUES (?,0,0,1,0,?)",
-                                room,
-                                now());
-                        db.update(
-                                "INSERT messaging.DirectPairs VALUES (?,?,?)", lower, higher, room);
-                        for (int id : List.of(lower, higher))
-                            db.update(
-                                    "INSERT messaging.Participants VALUES (?,?,1,0,0,0,0)",
-                                    room,
-                                    id);
-                    } else room = UUID.fromString(existing.getFirst().get("RoomId").toString());
+                        createDirect(room, ids);
+                    }
                     var row = locked(caller, room);
                     db.update(
                             "UPDATE messaging.Participants SET Hidden=0 WHERE RoomId=? AND UserId=?",
                             room,
                             caller);
                     return summary(caller, room, row);
+                });
+    }
+
+    public Map<String, Object> directContact(int caller, int peer, UUID proposed) {
+        return transaction(
+                () -> {
+                    var ids = lockDirect(caller, peer);
+                    requireDirectAvailable(caller, peer);
+                    var existing = directRoom(ids);
+                    var account = accounts.get(peer);
+                    var result = new LinkedHashMap<String, Object>();
+                    result.put("name", account.firstName() + " " + account.lastName());
+                    result.put("roomId", existing == null ? null : existing.toString());
+                    result.put(
+                            "visible",
+                            existing != null
+                                    && Boolean.FALSE.equals(
+                                            db.queryForObject(
+                                                    "SELECT Hidden FROM messaging.Participants WHERE RoomId=? AND UserId=?",
+                                                    Boolean.class,
+                                                    existing,
+                                                    caller)));
+                    if (existing == null && proposed != null)
+                        result.put(
+                                "snapshot",
+                                snapshot(proposed, Map.of("MembershipVersion", 1), ids));
+                    return result;
+                });
+    }
+
+    public Map<String, Object> sendFirstDirect(int caller, int peer, FirstDirect input) {
+        var room = uuid(input.roomId());
+        var message = input.message();
+        var bytes = input.attachment() == null ? null : binary(input.attachment(), 17, 5242896);
+        return transaction(
+                () -> {
+                    var ids = lockDirect(caller, peer);
+                    var existing = directRoom(ids);
+                    if (existing != null) {
+                        if (!existing.equals(room)
+                                || Rows.query(
+                                                db,
+                                                "SELECT Sequence FROM messaging.SendOperations WHERE RoomId=? AND SenderId=? AND ClientOperationId=?",
+                                                room,
+                                                caller,
+                                                uuid(message.operationId()))
+                                        .isEmpty()) throw conflict("REVISION_CONFLICT");
+                        if (bytes != null)
+                            upload(caller, room, uuid(message.attachmentId()), bytes);
+                        return send(caller, room, message);
+                    }
+                    requireDirectAvailable(caller, peer);
+                    if (!Rows.query(
+                                    db,
+                                    "SELECT RoomId FROM messaging.Rooms WITH(UPDLOCK,HOLDLOCK) WHERE RoomId=?",
+                                    room)
+                            .isEmpty()) throw conflict("REVISION_CONFLICT");
+                    createDirect(room, ids);
+                    activate(caller, room, input.activation());
+                    if (bytes != null) upload(caller, room, uuid(message.attachmentId()), bytes);
+                    return send(caller, room, message);
                 });
     }
 
@@ -168,9 +244,13 @@ public class ChatService {
     }
 
     Snapshot snapshot(UUID room, Map<String, Object> row) {
+        return snapshot(room, row, members(room));
+    }
+
+    private Snapshot snapshot(UUID room, Map<String, Object> row, List<Integer> ids) {
         var recipients = new ArrayList<Recipient>();
         boolean configured = true;
-        for (int id : members(room)) {
+        for (int id : ids) {
             var a = accounts.get(id);
             String key = null;
             if (a.identity() > 0 && a.vaultKey() > 0 && a.vaultRevision() > 0)
@@ -411,9 +491,10 @@ public class ChatService {
                             sequence,
                             room);
                     db.update(
-                            "UPDATE messaging.Participants SET Hidden=0 WHERE RoomId=? AND UserId<>?",
+                            "UPDATE messaging.Participants SET Hidden=0 WHERE RoomId=? AND (UserId<>? OR ?=0)",
                             room,
-                            caller);
+                            caller,
+                            row.get("IsGroup"));
                     db.update(
                             "INSERT auth.ActivityNotifications(UserId,Kind,EventKey,ActorId,RoomId,Sequence,CreatedAt,RetryAt) SELECT p.UserId,'DIRECT_MESSAGE',?, ?,p.RoomId,?,?,? FROM messaging.Participants p WHERE p.RoomId=? AND p.UserId<>?",
                             room + ":" + sequence,

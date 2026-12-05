@@ -133,6 +133,7 @@ public class SecurityConfiguration {
                                 .requestMatchers(
                                         HttpMethod.GET,
                                         "/chat/rooms",
+                                        "/chat/direct/*",
                                         "/chat/export",
                                         "/chat/rooms/*/messages",
                                         "/chat/rooms/*/keys",
@@ -143,6 +144,7 @@ public class SecurityConfiguration {
                                 .requestMatchers(
                                         HttpMethod.POST,
                                         "/chat/direct",
+                                        "/chat/direct/*/messages",
                                         "/chat/groups",
                                         "/chat/groups/prepare",
                                         "/chat/rooms/*/participants",

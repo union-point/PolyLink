@@ -86,6 +86,17 @@ public final class ChatDtos {
         }
     }
 
+    public record FirstDirect(
+            String roomId, Activation activation, Send message, String attachment) {
+        public FirstDirect {
+            uuid(roomId);
+            if (activation == null
+                    || message == null
+                    || (attachment == null) != (message.attachmentId() == null))
+                throw AuthFailure.invalid();
+        }
+    }
+
     public record GroupPrepare(String roomId, List<String> userIds) {
         public GroupPrepare {
             uuid(roomId);

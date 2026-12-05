@@ -33,14 +33,15 @@ public final class IdentityBoundary extends OncePerRequestFilter {
                             "{\"code\":\"FORBIDDEN\",\"message\":\"Request origin is not allowed.\"}");
             return;
         }
-        long limit =
-                "POST".equals(request.getMethod())
-                                && request.getRequestURI()
-                                        .matches(
-                                                "/chat/rooms/[0-9a-f-]{36}/attachments|/users/me/(photo|banner)")
-                        ? 5_259_264
-                        : 2_100_000;
-        if (request.getContentLengthLong() > limit) {
+        long limit = 2_100_000;
+        if ("POST".equals(request.getMethod())) {
+            String path = request.getRequestURI();
+            if (path.matches("/chat/direct/[0-9]+/messages")) limit = 7_100_000;
+            else if (path.matches("/chat/rooms/[0-9a-f-]{36}/attachments|/users/me/(photo|banner)"))
+                limit = 5_259_264;
+        }
+        long bodyLimit = limit;
+        if (request.getContentLengthLong() > bodyLimit) {
             response.setStatus(413);
             return;
         }
@@ -53,7 +54,7 @@ public final class IdentityBoundary extends OncePerRequestFilter {
                             private long count;
 
                             private void count(int size) throws IOException {
-                                if (size > 0 && (count += size) > limit)
+                                if (size > 0 && (count += size) > bodyLimit)
                                     throw new IOException("Request size limit exceeded");
                             }
 

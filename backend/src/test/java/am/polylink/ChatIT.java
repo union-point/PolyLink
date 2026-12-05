@@ -126,6 +126,74 @@ class ChatIT {
     }
 
     @Test
+    void firstDirectSendCreatesRoomOnlyOnSuccessAndCanBeReplayed() throws Exception {
+        var a = configured();
+        var b = configured();
+        String contact = "/chat/direct/" + b.id();
+        String room = UUID.randomUUID().toString();
+        var lookup = a.browser().json(a.browser().get(contact + "?roomId=" + room));
+        assertThat(lookup.path("roomId").isNull()).isTrue();
+        assertThat(lookup.path("visible").asBoolean()).isFalse();
+        assertThat(a.browser().get("/chat/rooms/" + room + "/keys").statusCode()).isEqualTo(404);
+
+        var snapshot = lookup.path("snapshot");
+        var activation =
+                Map.of(
+                        "expected",
+                        snapshot,
+                        "newKeyVersion",
+                        "1",
+                        "envelopes",
+                        List.of(a.id(), b.id()).stream()
+                                .map(
+                                        id ->
+                                                Map.of(
+                                                        "userId",
+                                                        "" + id,
+                                                        "identityVersion",
+                                                        "1",
+                                                        "sealedPacket",
+                                                        Secrets.encode(new byte[128])))
+                                .toList());
+        var message = packet(snapshot);
+        message.put("attachmentId", UUID.randomUUID().toString());
+        var input =
+                Map.of(
+                        "roomId",
+                        room,
+                        "activation",
+                        activation,
+                        "message",
+                        message,
+                        "attachment",
+                        Secrets.encode(new byte[17]));
+        var failed = a.browser().post(contact + "/messages", input);
+        assertThat(failed.statusCode()).as(failed.body()).isEqualTo(409);
+        assertThat(a.browser().json(a.browser().get(contact)).path("roomId").isNull()).isTrue();
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM messaging.Attachments WHERE AttachmentId=?",
+                                Integer.class,
+                                UUID.fromString(message.get("attachmentId").toString())))
+                .isZero();
+
+        message.put("expected", Map.of("membership", "1", "roomKey", "1"));
+        var sent = a.browser().post(contact + "/messages", input);
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        var first = a.browser().json(sent);
+        assertThat(first.path("sequence").asText()).isEqualTo("1");
+        assertThat(a.browser().json(a.browser().post(contact + "/messages", input)).path("id"))
+                .isEqualTo(first.path("id"));
+        assertThat(a.browser().json(a.browser().get(contact)).path("visible").asBoolean()).isTrue();
+
+        assertThat(a.browser().post("/chat/rooms/" + room + "/hide", Map.of()).statusCode())
+                .isEqualTo(200);
+        var hidden = a.browser().json(a.browser().get(contact));
+        assertThat(hidden.path("roomId").asText()).isEqualTo(room);
+        assertThat(hidden.path("visible").asBoolean()).isFalse();
+    }
+
+    @Test
     void directUniquenessAuthorizationOfflineHistoryAndDurableRetries() throws Exception {
         var a = configured();
         var b = configured();

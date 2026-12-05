@@ -37,6 +37,27 @@ public class ChatController {
         return chat.direct(user(request), input.userId());
     }
 
+    @GetMapping("/chat/direct/{userId}")
+    public Map<String, Object> directContact(
+            @PathVariable String userId,
+            @RequestParam(required = false) String roomId,
+            HttpServletRequest request) {
+        return chat.directContact(
+                user(request),
+                ChatDtos.user(userId),
+                roomId == null ? null : ChatDtos.uuid(roomId));
+    }
+
+    @PostMapping("/chat/direct/{userId}/messages")
+    public Map<String, Object> sendFirstDirect(
+            @PathVariable String userId,
+            @RequestBody ChatDtos.FirstDirect input,
+            HttpServletRequest request) {
+        int caller = user(request);
+        if (input.attachment() != null) limits.consume("UPLOAD_ACCOUNT", "" + caller, 60, 3600);
+        return chat.sendFirstDirect(caller, ChatDtos.user(userId), input);
+    }
+
     @GetMapping("/chat/export")
     public Map<String, Object> exportOwn(
             @RequestParam(required = false) String cursor,
