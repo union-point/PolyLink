@@ -3,6 +3,8 @@ SHELL := /bin/bash
 load_env = source tools/local/env.sh
 maven = ./backend/mvnw -f backend/pom.xml
 schema = $(maven) compile exec:java -Dexec.mainClass=am.polylink.database.SchemaCommand
+migration_credentials = MIGRATION_DB_USERNAME="$${MIGRATION_DB_USERNAME:-$$DB_USERNAME}" \
+                        MIGRATION_DB_PASSWORD="$${MIGRATION_DB_PASSWORD:-$$DB_PASSWORD}"
 
 export OPERATOR_DIR MIGRATION_TARGET
 
@@ -49,10 +51,10 @@ openbao-token:
 	bash tools/local/provision-openbao.sh $${OPERATOR_DIR:+--operator-dir "$$OPERATOR_DIR"}
 
 migrate-upgrade:
-	$(load_env) && $(schema) -Dexec.args="upgrade$${MIGRATION_TARGET:+ --target=$$MIGRATION_TARGET}"
+	$(load_env) && $(migration_credentials) $(schema) -Dexec.args="upgrade$${MIGRATION_TARGET:+ --target=$$MIGRATION_TARGET}"
 
 migrate-inventory:
-	$(load_env) && $(schema) -Dexec.args=inventory
+	$(load_env) && $(migration_credentials) $(schema) -Dexec.args=inventory
 
 db-health:
 	$(load_env) && $(schema) -Dexec.args=health

@@ -37,7 +37,7 @@ Mail is captured at [http://localhost:8025](http://localhost:8025), not sent to 
 
 ### 3. Apply migrations explicitly
 
-Run `make db-health` to check the SQL connection with the backend credentials. To inspect and upgrade the schema, back up your existing database, stop any old backend, and set `MIGRATION_DB_USERNAME` / `MIGRATION_DB_PASSWORD` in your private environment to a migration-capable SQL account, separate from the runtime `DB_USERNAME` / `DB_PASSWORD`:
+Run `make db-health` to check the SQL connection with the backend credentials. The migration targets use `DB_USERNAME` and `DB_PASSWORD` from the local configuration by default. Set `MIGRATION_DB_USERNAME` and `MIGRATION_DB_PASSWORD` in your private environment if migrations use a separate SQL account. The selected account needs permissions for the requested operation. Back up your database and stop any old backend before upgrading.
 
 ```sh
 make migrate-inventory
