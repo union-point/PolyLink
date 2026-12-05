@@ -35,7 +35,35 @@ try{
   const a=await enroll(ca,1),b=await enroll(cb,2),c=await enroll(cc,3);
   assert.equal((await chat(a.p,'directContact',[b.user.id])).roomId,null);
   await b.p.close(); // Configured recipient is offline during first send.
-  const {roomId:room}=await chat(a.p,'sendDirect',[b.user.id,{text:canary}]);
+  await a.p.goto(origin+'/search.html');
+  const button=a.p.locator(`[data-user-id="${b.user.id}"] .btn-connect`);
+  const temporary=a.p.locator(`[data-room-id="contact:${b.user.id}"]`);
+  const input=a.p.locator('.message-input input');
+  await button.click();await temporary.waitFor();
+  await input.fill(canary);
+  await a.p.goto(origin+'/search.html');await button.click();await temporary.waitFor();
+  await a.p.waitForFunction(text=>document.querySelector('.message-input input').value===text,canary);
+  assert.equal((await chat(a.p,'directContact',[b.user.id])).roomId,null);
+  let lostFirst=false;
+  const firstEndpoint=api+`/chat/direct/${b.user.id}/messages`;
+  await ca.route(firstEndpoint,async route=>{
+    if(route.request().method()!=='POST'||lostFirst)return route.continue();
+    assert.equal((await route.fetch()).status(),200);
+    lostFirst=true;
+    await route.abort('failed');
+  });
+  await a.p.locator('.send-icon').click();
+  await a.p.locator('.chat-area [role=alert]').filter({hasText:/\S/}).waitFor();
+  assert(lostFirst);
+  await a.p.goto(origin+'/search.html');await button.click();
+  await a.p.waitForURL('**/message.html?room=*');
+  await a.p.waitForFunction(text=>document.querySelector('.message-input input').value===text,canary);
+  const room=new URL(a.p.url()).searchParams.get('room');
+  await a.p.locator('.send-icon').click();
+  await a.p.waitForFunction(()=>document.querySelector('.message-input input').value==='');
+  await a.p.locator('.messages').getByText(canary,{exact:false}).first().waitFor();
+  assert.equal(await chat(a.p,'loadDraft',[`contact:${b.user.id}`]),'');
+  assert.equal((await chat(a.p,'messages',[room])).length,1);
   b.p=await page(cb);assert.equal((await chat(b.p,'messages',[room]))[0].text,canary);
   await assert.rejects(chat(c.p,'messages',[room]),/unavailable/);
   const denied=await c.p.evaluate(async room=>{const {loadTransport}=await import('/js/data/http/transport.js');const {createIdentityClient}=await import('/js/auth/identity-client.js');const api=await loadTransport(),id=createIdentityClient(api);await id.me();try{await api.request({method:'get',url:`/chat/rooms/${room}/keys`});return 'unexpected';}catch(e){return e.code;}finally{id.close();}},room);assert.equal(denied,'NOT_FOUND');
@@ -46,7 +74,7 @@ try{
   await assert.rejects(chat(a.p,'send',[room,{text:'Lost-response canary'}]));assert(lost);
   const stored=await a.p.evaluate(async()=>{const db=await new Promise(resolve=>{const r=indexedDB.open('polylink-outbox-v1');r.onsuccess=()=>resolve(r.result);});const data=await new Promise(resolve=>{const r=db.transaction('operations').objectStore('operations').getAll();r.onsuccess=()=>resolve(r.result);});db.close();return JSON.stringify(data);});
   assert(!stored.includes('Lost-response canary'));assert(!stored.includes('privateKey'));
-  await a.p.reload();await a.p.locator('#login-form').waitFor();
+  await a.p.goto(origin+'/login.html');await a.p.locator('#login-form').waitFor();
   let history=await chat(a.p,'messages',[room]);assert.equal(history.length,2);
   // Acknowledging a completed persisted operation must not accidentally send it again.
   await chat(a.p,'send',[room,{text:'Lost-response canary'}]);assert.equal((await chat(a.p,'messages',[room])).length,2);
@@ -57,5 +85,5 @@ try{
   await chat(a.p,'send',[room,{text:'Polling delivery canary'}]);await b.p.getByText('Polling delivery canary',{exact:false}).first().waitFor({timeout:15000});
   assert(!outbound.some(body=>body.includes(canary)||body.includes('Lost-response canary')||body.includes('Polling delivery canary')),'Chat HTTP requests contain only encrypted material');
   assert.equal(errors.length,0,errors.join('\n'));
-  console.log('M2 browser acceptance passed: offline recipient, denial, encrypted persistent retries, concurrency and polling.');
+  console.log('M2 browser acceptance passed: local draft recovery, offline recipient, denial, encrypted persistent retries, concurrency and polling.');
 }finally{await browser.close();}
