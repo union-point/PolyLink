@@ -96,7 +96,11 @@ class EnrollmentIT {
     }
 
     Applicant applicant(String role) throws Exception {
-        String email = "enrollment-" + UUID.randomUUID() + "@polytechnic.am",
+        return applicant(role, "polytechnic.am");
+    }
+
+    Applicant applicant(String role, String domain) throws Exception {
+        String email = "enrollment-" + UUID.randomUUID() + "@" + domain,
                 secret = IdentityIT.secret();
         var b = f.new Browser();
         var result =
@@ -170,7 +174,7 @@ class EnrollmentIT {
 
     @Test
     void admittedAccountCanRecoverBeforeFirstLogin() throws Exception {
-        var a = applicant("graduate");
+        var a = applicant("graduate", "mail.example.test");
         admit(a);
         var browser = f.new Browser();
         var challenge =
@@ -307,7 +311,7 @@ class EnrollmentIT {
     @Test
     void bothRolesRequireProfileRegistryAndEmailBeforeAnyMemberAccess() throws Exception {
         for (String role : List.of("graduate", "lecturer")) {
-            var a = applicant(role);
+            var a = applicant(role, "mail.example.test");
             var b = a.browser;
             assertThat(
                             db.queryForObject(
@@ -377,6 +381,42 @@ class EnrollmentIT {
     }
 
     @Test
+    void lecturerWithAnUnlistedEmailCannotStartVerification() throws Exception {
+        var a = applicant("lecturer", "mail.example.test");
+        db.update(
+                "UPDATE dbo.LecturerRegistry SET Email=? WHERE Email=?",
+                "listed-" + a.email,
+                a.email);
+        var saved = save(a);
+        var response =
+                a.browser.post(
+                        "/auth/enrollment/submit",
+                        Map.of("revision", saved.path("revision").asLong()));
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(a.browser.json(response).path("code").asText()).isEqualTo("REGISTRY_MISMATCH");
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM auth.EmailChallenges WHERE UserId=?",
+                                Integer.class,
+                                a.id))
+                .isZero();
+    }
+
+    @Test
+    void registrationRejectsMalformedAndOverlengthEmailAddresses() throws Exception {
+        var browser = f.new Browser();
+        String domain = String.join(".", Collections.nCopies(4, "a".repeat(63)));
+        for (String email : List.of("a@@example.test", "a b@example.test", "a@" + domain)) {
+            var response =
+                    browser.post(
+                            "/auth/register",
+                            f.registration(
+                                    email, "graduate", IdentityIT.secret(), IdentityIT.salt()));
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+        }
+    }
+
+    @Test
     void instituteIsRequiredForBothRolesAndSurvivesProfileReload() throws Exception {
         for (String role : List.of("graduate", "lecturer")) {
             var a = applicant(role);
@@ -406,14 +446,14 @@ class EnrollmentIT {
 
     @Test
     void occupiedRegistrationCannotReplaceCredentialsOrEnrollment() throws Exception {
-        var a = applicant("graduate");
+        var a = applicant("graduate", "mail.example.test");
         var original = save(a);
         var attacker = f.new Browser();
         assertThat(
                         attacker.post(
                                         "/auth/register",
                                         f.registration(
-                                                a.email,
+                                                a.email.toUpperCase(Locale.ROOT),
                                                 "lecturer",
                                                 IdentityIT.secret(),
                                                 IdentityIT.salt()))
@@ -675,13 +715,35 @@ class EnrollmentIT {
                                         "/account/email-change/start",
                                         Map.of(
                                                 "email",
-                                                "wrong@example.invalid",
+                                                "wrong@@example.invalid",
                                                 "expectedCredential",
                                                 "1",
                                                 "loginSecret",
                                                 a.secret))
                                 .statusCode())
                 .isEqualTo(400);
+        String newEmail = "changed-" + UUID.randomUUID() + "@mail.example.test";
+        var start =
+                a.browser.post(
+                        "/account/email-change/start",
+                        Map.of(
+                                "email",
+                                newEmail,
+                                "expectedCredential",
+                                "1",
+                                "loginSecret",
+                                a.secret));
+        assertThat(start.statusCode()).as(start.body()).isEqualTo(200);
+        var pending = a.browser.json(start);
+        assertThat(pending.path("stage").asText()).isEqualTo("NEW");
+        var verified =
+                a.browser.post(
+                        "/account/email-change/verify",
+                        Map.of(
+                                "requestId", pending.path("requestId").asText(),
+                                "code", f.mailCode(newEmail)));
+        assertThat(verified.statusCode()).as(verified.body()).isEqualTo(200);
+        assertThat(a.browser.json(verified).path("email").asText()).isEqualTo(newEmail);
         assertThat(
                         db.queryForObject(
                                 "SELECT COUNT(*) FROM auth.RegistryClaims WHERE UserId=?",

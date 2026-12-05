@@ -69,7 +69,8 @@ public class EnrollmentService {
 
     public Map<String, Object> register(
             AuthDtos.Registration request, String ip, HttpServletResponse response) {
-        String email = EnrollmentRules.universityEmail(request.email());
+        String email = Accounts.email(request.email());
+        if (email.length() > 255) throw AuthFailure.invalid();
         limits.consume("REGISTER_IP", ip, 20, 3600);
         limits.consume("REGISTER_EMAIL", email, 5, 3600);
         Secrets.decode(request.loginSecret(), 32);
@@ -315,7 +316,6 @@ public class EnrollmentService {
     private int match(Accounts.Account account, Map<String, Object> profile) {
         if (!Boolean.TRUE.equals(profile.get("ProfileComplete"))) throw mismatch();
         reference("Institutes", "InstituteId", (Integer) profile.get("InstituteId"));
-        EnrollmentRules.universityEmail(account.email());
         boolean graduate = "graduate".equals(profile.get("RoleCode"));
         List<Map<String, Object>> rows =
                 graduate

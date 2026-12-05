@@ -97,13 +97,13 @@ class IdentityIT {
         var factor =
                 Map.of("enabled", true, "loginSecret", user.secret, "expectedCredential", version);
         assertThat(b.call("PUT", "/account/email-factor", factor).statusCode()).isEqualTo(200);
-        String email = "changed-" + UUID.randomUUID() + "@polytechnic.am";
+        String email = "changed-" + UUID.randomUUID() + "@mail.example.test";
         var start =
                 b.post(
                         "/account/email-change/start",
                         Map.of(
                                 "email",
-                                email,
+                                email.toUpperCase(Locale.ROOT),
                                 "loginSecret",
                                 user.secret,
                                 "expectedCredential",
@@ -185,6 +185,31 @@ class IdentityIT {
                 OffsetDateTime.now().minusSeconds(1),
                 user.id);
         assertThat(b.get("/account/export/data?category=profile").statusCode()).isEqualTo(401);
+        var freshBrowser = new Browser();
+        assertThat(
+                        freshBrowser
+                                .post(
+                                        "/auth/login",
+                                        Map.of(
+                                                "email",
+                                                email,
+                                                "scheme",
+                                                "PLK1",
+                                                "loginSecret",
+                                                user.secret))
+                                .statusCode())
+                .isEqualTo(200);
+        var recovery = new Browser();
+        var requested = recovery.post("/auth/recovery/request", Map.of("email", email));
+        assertThat(requested.statusCode()).as(requested.body()).isEqualTo(200);
+        var recovered =
+                recovery.post(
+                        "/auth/recovery/verify",
+                        Map.of(
+                                "challengeId",
+                                        recovery.json(requested).path("challengeId").asText(),
+                                "code", mailCode(email)));
+        assertThat(recovered.statusCode()).as(recovered.body()).isEqualTo(200);
     }
 
     @Test
@@ -321,17 +346,14 @@ class IdentityIT {
                                 .findFirst()
                                 .orElseThrow())
                 .contains("Secure", "HttpOnly", "SameSite=Lax", "Path=/");
-        var denied = new Browser();
+        var unadmitted = new Browser();
         String email = "not-invited-" + UUID.randomUUID() + "@example.invalid";
         var response =
-                denied.post("/auth/register", registration(email, "graduate", secret(), salt()));
-        assertThat(response.statusCode()).isEqualTo(400);
-        assertThat(
-                        db.queryForObject(
-                                "SELECT COUNT(*) FROM dbo.Users WHERE Email=?",
-                                Integer.class,
-                                email))
-                .isZero();
+                unadmitted.post(
+                        "/auth/register", registration(email, "graduate", secret(), salt()));
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(unadmitted.json(response).path("status").asText()).isEqualTo("enrollment");
+        assertThat(unadmitted.get("/auth/me").statusCode()).isEqualTo(401);
     }
 
     @Test

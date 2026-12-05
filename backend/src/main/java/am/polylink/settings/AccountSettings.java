@@ -1,6 +1,7 @@
 package am.polylink.settings;
 
 import am.polylink.auth.*;
+import jakarta.validation.Validator;
 import java.time.*;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +28,7 @@ public class AccountSettings {
     private final RateLimiter limits;
     private final MailDelivery mail;
     private final Clock clock;
+    private final Validator validator;
 
     public AccountSettings(
             JdbcTemplate db,
@@ -36,7 +38,8 @@ public class AccountSettings {
             Secrets secrets,
             RateLimiter limits,
             MailDelivery mail,
-            Clock clock) {
+            Clock clock,
+            Validator validator) {
         this.db = db;
         this.accounts = accounts;
         this.tx = tx;
@@ -45,6 +48,7 @@ public class AccountSettings {
         this.limits = limits;
         this.mail = mail;
         this.clock = clock;
+        this.validator = validator;
     }
 
     private OffsetDateTime now() {
@@ -111,9 +115,9 @@ public class AccountSettings {
     }
 
     public Map<String, Object> start(Sessions.Principal caller, Start input, String ip) {
-        if (input.email() == null
-                || input.email().length() > 255
-                || !input.email().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+        if (input.email() == null || input.email().length() > 255) throw AuthFailure.invalid();
+        String email = Accounts.email(input.email());
+        if (!validator.validate(new AuthDtos.EmailRequest(email)).isEmpty())
             throw AuthFailure.invalid();
         limits.consume("SETTING_PROOF", "" + caller.account().id(), 10, 3600);
         String code = secrets.code();
@@ -121,7 +125,6 @@ public class AccountSettings {
                 tx.execute(
                         s -> {
                             var a = proof(caller, input.loginSecret(), input.expectedCredential());
-                            String email = EnrollmentRules.universityEmail(input.email());
                             if (email.equals(a.email()) || accounts.find(email).isPresent())
                                 throw new AuthFailure(
                                         409, "EMAIL_UNAVAILABLE", "This email cannot be used.");
@@ -153,7 +156,6 @@ public class AccountSettings {
         var rows = Rows.query(db, "SELECT * FROM auth.EmailChanges WHERE UserId=?", a.id());
         if (rows.isEmpty()) throw AuthFailure.invalid();
         var r = rows.getFirst();
-        EnrollmentRules.universityEmail((String) r.get("NewEmail"));
         if (id == null
                 || !id.toString().equalsIgnoreCase(r.get("RequestId").toString())
                 || !caller.familyId().toString().equalsIgnoreCase(r.get("FamilyId").toString())
