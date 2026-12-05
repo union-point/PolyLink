@@ -8,22 +8,25 @@ import java.util.Properties;
 import org.flywaydb.core.Flyway;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Explicit offline migration entry point. Never invoked by application startup. */
+/** Explicit database checks and offline migrations. Never invoked by application startup. */
 public final class SchemaCommand {
     private SchemaCommand() {}
 
     public static void main(String[] args) throws Exception {
-        if ((args.length != 1 && args.length != 2)
-                || !java.util.Set.of("inventory", "fresh", "upgrade").contains(args[0])) {
+        boolean health = args.length == 1 && args[0].equals("health");
+        if (!health
+                && ((args.length != 1 && args.length != 2)
+                        || !java.util.Set.of("inventory", "fresh", "upgrade").contains(args[0]))) {
             throw new IllegalArgumentException(
-                    "Use inventory, fresh or upgrade [--target=12|--target=18]");
+                    "Use health, inventory, fresh or upgrade [--target=12|--target=18]");
         }
         String database = required("DB_NAME");
         // Properties keep credentials and database names out of JDBC URL interpolation/logging.
         var properties = new Properties();
         properties.setProperty("databaseName", database);
-        properties.setProperty("user", required("MIGRATION_DB_USERNAME"));
-        properties.setProperty("password", required("MIGRATION_DB_PASSWORD"));
+        properties.setProperty("user", required(health ? "DB_USERNAME" : "MIGRATION_DB_USERNAME"));
+        properties.setProperty(
+                "password", required(health ? "DB_PASSWORD" : "MIGRATION_DB_PASSWORD"));
         properties.setProperty("encrypt", "true");
         properties.setProperty(
                 "trustServerCertificate",
@@ -35,6 +38,13 @@ public final class SchemaCommand {
                         + ":"
                         + System.getenv().getOrDefault("DB_PORT", "1433");
         try (var connection = DriverManager.getConnection(url, properties)) {
+            if (health) {
+                if (!connection.isValid(5)) {
+                    throw new SQLException("Database connection failed validation");
+                }
+                System.out.println("Database connection is healthy.");
+                return;
+            }
             if (args[0].equals("inventory")) {
                 System.out.println(inventory(connection));
                 return;
