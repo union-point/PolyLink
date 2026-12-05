@@ -1,3 +1,32 @@
+# Clean up discussions from previously deleted accounts
+
+On the Mac or Linux machine running the SQL Server container, update the checkout
+and stop application access. Leave SQL Server and its Docker volume running.
+From the repository root, using the existing Java 25 environment:
+
+```sh
+source tools/local/env.sh
+docker ps --format '{{.Names}}'
+bash tools/maintenance/purge-deleted-account-content.sh \
+  polylink-backend-sqlserver-1 polylink "$HOME/polylink-backups"
+```
+
+Replace the container and database names with the actual targets. The script is
+for the existing database in the local Docker setup. It uses the container’s
+SQL Server administrator credential and its published port. Apply any pending
+schema upgrades through the normal migration procedure before running it.
+
+Each run creates a private output directory containing a verified SQL Server
+backup copied from the container and the exported deletion ledger. The script
+replays the ledger and checks that all four counts are zero. Restart the backend
+after verification succeeds. If it fails, keep the backend stopped and
+investigate before retrying. Keep the backup and ledger outside Git.
+
+If the database was restored from an older backup and you also have a newer
+ledger for that database, use the
+[restore and ledger replay procedure](../../docs/messenger/m6.md#deployment-and-operations)
+to replay the combined ledger.
+
 # Specialization cleanup
 
 `merge-specializations.sql` is a one-time data repair for SQL Server 2017+.
