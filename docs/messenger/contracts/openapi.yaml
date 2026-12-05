@@ -1339,6 +1339,7 @@ paths:
   /chat/direct:
     post:
       operationId: openDirect
+      deprecated: true
       description: Unique unordered pair. Never self. Reopening retains caller history
         cutoff; race returns winning room. A caller-owned block returns DIRECT_BLOCKED_BY_YOU
         (also for mutual blocks); otherwise a peer block returns DIRECT_UNAVAILABLE.
@@ -1377,6 +1378,93 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DirectRequest'
+  /chat/direct/{userId}:
+    parameters:
+    - name: userId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    get:
+      operationId: directContact
+      description: Look up the contact and existing direct room without changing visibility.
+        With a proposed roomId, return the initial key snapshot if the pair has no room.
+      security:
+      - bearer: []
+      parameters:
+      - name: roomId
+        in: query
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Contact and current room, if any.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, roomId, visible]
+                properties:
+                  name:
+                    type: string
+                  roomId:
+                    anyOf:
+                    - $ref: '#/components/schemas/Uuid'
+                    - type: 'null'
+                  visible:
+                    type: boolean
+                  snapshot:
+                    $ref: '#/components/schemas/RoomSnapshot'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /chat/direct/{userId}/messages:
+    parameters:
+    - name: userId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    post:
+      operationId: sendFirstDirect
+      description: Atomically create the room, initial key and first encrypted message.
+        Retry an uncertain result with the same request. If another room wins the
+        pair, reload the contact and send to that room.
+      security:
+      - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roomId, activation, message]
+              properties:
+                roomId:
+                  $ref: '#/components/schemas/Uuid'
+                activation:
+                  $ref: '#/components/schemas/ActivateRoomKey'
+                message:
+                  $ref: '#/components/schemas/SendMessage'
+                attachment:
+                  description: Unpadded base64url encrypted image, required with a message attachment ID.
+                  anyOf:
+                  - type: string
+                    pattern: ^[A-Za-z0-9_-]+$
+                    maxLength: 6990528
+                  - type: 'null'
+      responses:
+        '200':
+          description: Saved message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
   /chat/rooms:
     get:
       operationId: rooms
