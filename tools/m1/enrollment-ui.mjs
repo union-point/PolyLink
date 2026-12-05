@@ -17,6 +17,17 @@ async function choose(page, id) {
   if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();
   await page.locator(`#${id}-option-1`).click();
 }
+
+async function signOut(page) {
+  await page.locator('nav .dropdown-btn').click();
+  const [response] = await Promise.all([
+    page.waitForResponse(response => response.url() === `${api}/auth/logout` && response.request().method() === 'POST'),
+    page.waitForURL('**/login.html'),
+    page.locator('nav a[href="login.html"]').click(),
+  ]);
+  assert.equal(response.status(), 204, 'Logout must succeed before continuing');
+}
+
 try{
   for(const [index,role] of [[1,'graduate'],[2,'lecturer']]){
     const context=await browser.newContext({viewport:{width:390,height:844}});await isolateDecorativeAssets(context);
@@ -64,13 +75,12 @@ try{
       await verification.locator('button[type=submit]').click();
       await page.locator('#current-email').filter({ hasText: newEmail }).waitFor();
 
-      await page.evaluate(async () => { const { auth } = await import('/js/services/index.js'); await auth.logout(); });
-      await page.goto(origin + '/login.html');
+      await signOut(page);
       await page.locator('#email').fill(newEmail);
       await page.locator('#password').fill(password);
       await page.locator('#login-form [type=submit]').click();
       await page.waitForURL('**/profile.html');
-      await page.evaluate(async () => { const { auth } = await import('/js/services/index.js'); await auth.logout(); });
+      await signOut(page);
       await page.goto(origin + '/forgot.html');
       await page.locator('#email').fill(newEmail);
       await page.locator('#forgot-form [type=submit]').click();
