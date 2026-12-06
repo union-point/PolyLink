@@ -11,12 +11,12 @@
   font-family: 'Segoe UI', sans-serif;
 }
 .messenger-page *, .messenger-page *::before, .messenger-page *::after { box-sizing: border-box; }
-.messenger-page button, .messenger-page input { font: inherit; }
+.messenger-page button, .messenger-page input, .messenger-page textarea { font: inherit; }
 .messenger-page button { cursor: pointer; }
 .messenger-page button:disabled { cursor: default; opacity: .45; }
 .messenger-page [hidden] { display: none !important; }
 .messenger-page svg { width: 20px; height: 20px; flex: 0 0 auto; }
-.messenger-page :is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--msg-accent); outline-offset: 3px; }
+.messenger-page :is(button, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--msg-accent); outline-offset: 3px; }
 .messenger-page .logo-text, .messenger-page .menu { margin: 0; }
 .messenger-page .mobile-nav { display: none; }
 .messenger-page .header { box-shadow: 0 1px 0 var(--msg-border); }
@@ -73,7 +73,10 @@
 .message-text { position: relative; padding: 12px 38px 12px 16px; border-radius: 16px 16px 16px 4px; background: var(--card-background); border: 1px solid var(--msg-border); color: var(--font-color-primary); font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .message.sent .message-text { border-color: transparent; border-radius: 16px 16px 4px 16px; background: var(--msg-accent); color: #fff; }
 .theme-dark .message.sent .message-text { background: #2469b2; }
-.message-time { padding: 0 3px; font-size: 10px; color: var(--msg-muted); }
+.message-time { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 0 3px; font-size: 10px; color: var(--msg-muted); }
+.message-time .icon-button { width: 30px; height: 30px; padding: 6px; }
+.message-time .icon-button svg { width: 15px; height: 15px; }
+.message-time [data-message-action="delete"]:hover { color: var(--msg-danger); }
 .message-image { display: block; max-width: 100%; width: 240px; max-height: 280px; object-fit: contain; border-radius: 14px; }
 .copy-btn { position: absolute; top: 9px; right: 7px; display: grid; place-items: center; width: 26px; height: 26px; padding: 5px; border: 0; border-radius: 7px; background: transparent; color: inherit; opacity: 0; transition: opacity .15s; }
 .copy-btn svg { width: 15px; height: 15px; }
@@ -106,10 +109,10 @@
 [data-new-messages] { position: absolute; bottom: 110px; z-index: 2; box-shadow: 0 4px 16px var(--card-shadow); }
 [data-poll-status], .chat-area > [data-status] { padding: 8px 20px; margin: 0 !important; font-size: 12px; color: var(--msg-muted); }
 [data-poll-status]:empty, .chat-area > [data-status]:empty { display: none; }
-.theme-dark { --msg-danger: #ff91a0; }
-.group-dialog { position: fixed; inset: 0; width: min(520px, calc(100vw - 32px)); max-height: min(780px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 1px solid var(--msg-border); border-radius: 22px; background: var(--card-background); color: var(--font-color-primary); box-shadow: 0 24px 80px #0003; overflow: hidden; }
-.group-dialog[open] { display: flex; flex-direction: column; animation: messenger-pop .2s ease; }
-.group-dialog::backdrop { background: #10182770; backdrop-filter: blur(5px); }
+.theme-dark .messenger-page { --msg-danger: #ff91a0; }
+:is(.group-dialog, .edit-message-dialog) { position: fixed; inset: 0; width: min(520px, calc(100vw - 32px)); max-height: min(780px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 1px solid var(--msg-border); border-radius: 22px; background: var(--card-background); color: var(--font-color-primary); box-shadow: 0 24px 80px #0003; overflow: hidden; }
+:is(.group-dialog, .edit-message-dialog)[open] { display: flex; flex-direction: column; animation: messenger-pop .2s ease; }
+:is(.group-dialog, .edit-message-dialog)::backdrop { background: #10182770; backdrop-filter: blur(5px); }
 .dialog-header { display: flex; gap: 14px; align-items: center; padding: 24px; border-bottom: 1px solid var(--msg-border); }
 .dialog-heading { flex: 1; min-width: 0; }
 .dialog-heading h2 { margin: 0 0 5px; font-size: 19px; font-weight: 650; }
@@ -118,8 +121,10 @@
 .dialog-body { overflow-y: auto; padding: 24px; }
 .dialog-field { display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; }
 .dialog-field > span, .section-label { display: block; font-size: 12px; font-weight: 600; }
-.group-dialog input { width: 100%; min-height: 44px; padding: 10px 13px; border: 1px solid var(--msg-border); border-radius: 11px; color: inherit; background: var(--window-background); font-size: 13px; }
+.group-dialog input, .edit-message-dialog textarea { width: 100%; min-height: 44px; padding: 10px 13px; border: 1px solid var(--msg-border); border-radius: 11px; color: inherit; background: var(--window-background); font-size: 13px; }
 .group-dialog input:disabled { opacity: .8; }
+.edit-message-dialog form { display: flex; min-height: 0; flex-direction: column; }
+.edit-message-dialog textarea { resize: vertical; }
 .section-label { margin: 0 0 10px; }
 .people-list { display: flex; flex-direction: column; gap: 3px; max-height: 216px; overflow-y: auto; margin-bottom: 20px; }
 .person-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; width: 100%; border: 0; color: inherit; background: transparent; text-align: left; border-radius: 10px; }

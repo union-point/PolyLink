@@ -2,6 +2,38 @@ import { registerForVerification } from '../m1/enrollment-fixture.mjs';
 import { waitForAsync } from '../m1/browser-wait.mjs';
 import assert from 'node:assert/strict';
 import {origin,api,password,email,contexts,errors,payloads,sends,context,proof,call,chat,image,downloadCode,exportData} from './browser-support.mjs';
+
+async function mutateMessage(sender,recipients,room,original,label){
+  const url=`${origin}/message.html?room=${room}`,message=`[data-message-id="${original.id}"]`;
+  for(const page of [sender,...recipients]){
+    await page.goto(url);await page.locator(message).waitFor();
+  }
+  for(const page of recipients)assert.equal(await page.locator(`${message} [data-message-action]`).count(),0);
+
+  const draft=sender.locator('.message-input input');await draft.fill(`${label} draft`);
+  const dialog=sender.locator('.edit-message-dialog');
+  await sender.locator(`${message} [data-message-action=edit]`).click();
+  await dialog.locator('textarea').fill(`  ${label} revised text  `);
+  await dialog.locator('[type=submit]').click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await draft.inputValue(),`${label} draft`);
+  for(const page of [sender,...recipients]){
+    await page.locator(message).getByText(`${label} revised text`,{exact:true}).waitFor();
+    await page.locator(`${message} [data-i18n="chat.edited"]`).waitFor();
+  }
+
+  await sender.locator(`${message} [data-message-action=delete]`).click();
+  await sender.locator('[data-confirm-no],#confirm-no').click();
+  assert.equal(await sender.locator(message).count(),1);
+  await sender.locator(`${message} [data-message-action=delete]`).click();
+  await sender.locator('[data-confirm-yes],#confirm-yes').click();
+  for(const page of [sender,...recipients])await page.locator(message).waitFor({state:'detached'});
+  for(const page of recipients){
+    await page.reload();await page.locator('.message-input input:not(:disabled)').waitFor();
+    assert(!(await chat(page,'messages',room)).some(item=>item.id===original.id));
+  }
+  await draft.fill('');
+}
+
 try{
   // Recipients publish fully backed-up identities once, then go offline.
   const a=await context(1),offline=[];let unconfiguredId;
@@ -28,7 +60,12 @@ try{
   if(process.env.M6_SCREENSHOT)await a.p.screenshot({path:process.env.M6_SCREENSHOT});
   await dialog.locator('.dialog-footer').getByRole('button',{name:'Փակել',exact:true}).click();assert.equal(await a.p.locator('.message-input input').inputValue(),'M6 draft survives membership changes');
   const b=await context(2),c=await context(3);assert.equal((await chat(b.p,'messages',room)).length,1);assert.equal((await chat(c.p,'messages',room)).length,0);
-  await chat(c.p,'send',room,{text:'M6 secret after addition'});assert.equal((await chat(b.p,'messages',room)).length,2);
+  const directMessage=await chat(a.p,'sendDirect',bu,{text:'M6 direct original'});
+  await mutateMessage(a.p,[b.p],directMessage.roomId,directMessage,'M6 direct');
+  const groupMessage=await chat(a.p,'send',room,{text:'M6 group original'});
+  await chat(c.p,'send',room,{text:'M6 secret after addition'});assert.equal((await chat(b.p,'messages',room)).length,3);
+  await mutateMessage(a.p,[b.p,c.p],room,groupMessage,'M6 group');
+  assert.equal((await chat(b.p,'messages',room)).length,2);
   const oldImage=await image(b.p,room);const oldRequest=sends.at(-1);assert.equal((await exportData(c.p,password)).messages.length,1);
   let lost=false;await a.ctx.route(api+`/chat/rooms/${room}/participants/${bu}`,async route=>{if(route.request().method()==='DELETE'&&!lost){const response=await route.fetch();assert.equal(response.status(),200);lost=true;await route.abort('failed');}else await route.continue();});
   await assert.rejects(chat(a.p,'removeParticipant',room,bu));assert(lost);await a.ctx.close();
@@ -47,7 +84,7 @@ try{
   let lostCreate=false;await b.ctx.route(api+'/chat/groups',async route=>{if(!lostCreate){const response=await route.fetch();assert.equal(response.status(),200);lostCreate=true;await route.abort('failed');}else await route.continue();});
   const draft={name:'M6 durable create',userIds:[unconfiguredId]};await assert.rejects(chat(b.p,'createGroup',draft));await b.p.reload();const created=await chat(b.p,'createGroup',draft);assert(created.roomId);assert.equal((await chat(b.p,'list')).filter(r=>r.name==='M6 durable create').length,1);
   await call(d.p,'settings','deactivate',[{password}]);assert.equal(await call(d.p,'auth','me'),null);
-  assert(!payloads.some(body=>body.includes('M6 secret ')||body.includes(password)||body.includes('private-image-name.png')));assert.equal(errors.length,0,errors.join('\n'));
-  console.log('M6 browser acceptance passed: offline create/add, owner controls, missing keys, draft retention, removal/rejoin, rotation resumption, durable lost replies, own image export, deletion succession and deactivation.');
+  assert(!payloads.some(body=>body.includes('M6 secret ')||body.includes('revised text')||body.includes(password)||body.includes('private-image-name.png')));assert.equal(errors.length,0,errors.join('\n'));
+  console.log('M6 browser acceptance passed: direct and group message changes, offline create/add, owner controls, missing keys, draft retention, removal/rejoin, rotation resumption, durable lost replies, own image export, deletion succession and deactivation.');
 }catch(error){for(const ctx of contexts)for(const p of ctx.pages())console.error('M6 page:',p.url(),'alerts:',await p.locator('[role=alert]').allTextContents().catch(()=>[]));console.error('Page errors:',errors);throw error;}
 finally{for(const ctx of contexts)await ctx.close();}

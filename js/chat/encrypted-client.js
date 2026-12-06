@@ -6,6 +6,7 @@ import { DataError } from '../data/errors.js';
 
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const versionList=snapshot=>snapshot.recipients.map(({userId,identityVersion})=>({userId,identityVersion}));
+const messageBinding=message=>aad('message',message.roomId,message.sender.id,message.operationId,message.keyVersion,message.membershipVersion);
 export function createEncryptedChat(api,identity,store=outboxStore){
   const call=(name,...args)=>api.request(routes[`chat.${name}`](...args));
   const roomLocks=new Map(),rotating=new Map(),images=new Map();let imageScope,imageGeneration=0;
@@ -64,19 +65,29 @@ export function createEncryptedChat(api,identity,store=outboxStore){
     }
     throw new DataError('REVISION_CONFLICT','Conversation keys changed. Please retry.');
   }
-  async function decrypt(message,bundle,context,loadImage=true,signal,exportHeaders){
-    scope(context);const openingImageGeneration=imageGeneration;
-    if(message.deleted)return {...message,sender:message.sender||{id:'',name:''},text:'Message deleted',attachment:null};
-    let key,plain;
+  async function messageContent(message,key){
+    const plain=await open(message.packet,key,messageBinding(message),32784);
     try{
-      key=await roomKey(message.roomId,bundle,message.keyVersion,context);
-      plain=await open(message.packet,key,aad('message',message.roomId,message.sender.id,message.operationId,message.keyVersion,message.membershipVersion));
-      if(plain.length>32768)throw new Error();
       const content=JSON.parse(decoder.decode(plain));
       if(Object.keys(content).sort().join(',')!=='attachment,text'||typeof content.text!=='string'||content.text!==content.text.trim()||content.text.length>5000||(!content.text&&!content.attachment))throw new Error();
+      if(content.attachment?imageMetadata(content.attachment).id!==message.attachmentId:message.attachmentId)throw new Error();
+      return content;
+    }finally{plain.fill(0);}
+  }
+  async function decrypt(message,bundle,context,loadImage=true,signal,exportHeaders){
+    scope(context);const openingImageGeneration=imageGeneration;
+    if(message.deleted){
+      const cached=images.get(message.attachmentId);
+      if(cached?.room===message.roomId){URL.revokeObjectURL(cached.url);images.delete(message.attachmentId);}
+      return {...message,sender:message.sender||{id:'',name:''},text:message.removed?'':'Message deleted',attachment:null};
+    }
+    let key;
+    try{
+      key=await roomKey(message.roomId,bundle,message.keyVersion,context);
+      const content=await messageContent(message,key);
       let attachment=null;
       if(content.attachment){
-        const meta=imageMetadata(content.attachment);if(meta.id!==message.attachmentId)throw new Error();
+        const meta=content.attachment;
         attachment={id:meta.id,name:meta.name,type:meta.type,size:meta.size};
         if(loadImage){
           const cached=images.get(meta.id),fingerprint=JSON.stringify(meta);
@@ -90,10 +101,10 @@ export function createEncryptedChat(api,identity,store=outboxStore){
             const url=URL.createObjectURL(blob);images.set(meta.id,{url,room:message.roomId,owner:message.sender.id,fingerprint});attachment.url=url;
           }
         }
-      }else if(message.attachmentId)throw new Error();
+      }
       return {...message,text:content.text,attachment};
     }catch(error){if(error.retryable||['UNAUTHORIZED','SESSION_CHANGED','NOT_FOUND'].includes(error.code))throw error;throw new DataError('DATA_INTEGRITY','An encrypted message could not be authenticated.');}
-    finally{key?.fill(0);plain?.fill(0);}
+    finally{key?.fill(0);}
   }
   const outboxId=(context,room)=>`${context.session.user.id}:${room}`;
   const binding=(context,room,id)=>aad('outbox',context.session.user.id,room,id,context.session.versions.vaultKey);
@@ -134,6 +145,18 @@ export function createEncryptedChat(api,identity,store=outboxStore){
     const items=[];for(const message of response.items){if(signal?.aborted)throw new DOMException('Selection changed','AbortError');items.push(await decrypt(message,bundle,context,true,signal));}
     return {...response,items};
   }));}
+  async function changes(room,{signal,...params}){
+    return locked(room,()=>identity.withKeys(async context=>{
+      const bundle=await call('keys',room);
+      const response=await api.request({...routes['chat.changes'](room,params),signal});
+      const items=[];
+      for(const message of response.items){
+        if(signal?.aborted)throw new DOMException('Selection changed','AbortError');
+        items.push(await decrypt(message,bundle,context,true,signal));
+      }
+      return {...response,items};
+    }));
+  }
   async function groupMutation(action,room,details={}){
     const slot=action==='create'?'group-create':`group:${room}`,signature=JSON.stringify([action,room,details]);
     return locked(slot,()=>identity.withKeys(async context=>{
@@ -284,7 +307,23 @@ export function createEncryptedChat(api,identity,store=outboxStore){
         }
       }));
     },
-    page,
+    page,changes,
+    editMessage(room,message,text){
+      return locked(room,()=>identity.withKeys(async context=>{
+        text=text.trim();
+        if(text.length>5000||(!text&&!message.attachment))throw new DataError('VALIDATION','Enter a message or keep an image.');
+        const bundle=await call('keys',room),key=await roomKey(room,bundle,message.keyVersion,context);
+        try{
+          const {attachment}=await messageContent(message,key);
+          const packet=await seal(JSON.stringify({text,attachment}),key,messageBinding(message));
+          const saved=await call('editMessage',room,message.id,{expectedRevision:message.revision,packet});
+          return decrypt(saved,bundle,context);
+        }finally{key.fill(0);}
+      }));
+    },
+    deleteMessage(room,id){
+      return locked(room,()=>identity.withKeys(async context=>decrypt(await call('deleteMessage',room,id),null,context)));
+    },
     release:room=>release(room),
     async messages(room){
       let after='0';const items=[];

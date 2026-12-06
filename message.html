@@ -77,6 +77,24 @@
 </div>
 </div>
 </main>
+<dialog class="edit-message-dialog" aria-labelledby="edit-message-title">
+<form>
+<div class="dialog-header">
+<div class="dialog-heading"><h2 id="edit-message-title" data-i18n="chat.editMessage">Խմբագրել հաղորդագրությունը</h2></div>
+</div>
+<div class="dialog-body">
+<label class="dialog-field">
+<span data-i18n="chat.message">Հաղորդագրություն</span>
+<textarea name="text" rows="4" maxlength="5000" autofocus></textarea>
+</label>
+<p class="dialog-status" role="status" data-status></p>
+</div>
+<div class="dialog-footer">
+<button class="dialog-button" type="button" data-cancel-edit data-i18n="common.cancel">Չեղարկել</button>
+<button class="dialog-button primary" type="submit" data-i18n="common.save">Պահպանել</button>
+</div>
+</form>
+</dialog>
 <script src="./js/chat.js" type="module"></script>
 </body>
 </html>

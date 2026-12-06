@@ -150,5 +150,9 @@ export default {
   },
   "chat.groupNameRequired": "Enter a group name.",
   "chat.messageDeleted": "Message deleted",
+  "chat.edited": "Edited",
+  "chat.editMessage": "Edit message",
+  "chat.deleteMessage": "Delete message",
+  "chat.confirmDeleteMessage": "Delete this message for everyone in the conversation?",
   "chat.deletedAccount": "Deleted account"
 };

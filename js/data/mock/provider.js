@@ -4,7 +4,7 @@ import { postOperations, activityOperations, upgradePostsState } from './posts-s
 import { searchOperations } from './search-state.js';
 import { forumOperations, upgradeForumState } from './forum-state.js';
 import { deleteAccountContent } from './content-deletion.js';
-import { upgradeChatState, preference, blocked as isBlocked, canSend, visibleMessages, markRead, hideRoom, appendMessage, messagePage } from './chat-state.js';
+import { upgradeChatState, preference, blocked as isBlocked, canSend, visibleMessages, markRead, hideRoom, appendMessage, messagePage, reviseMessage, changedMessages } from './chat-state.js';
 import { validateImageBytes } from '../../crypto/images.js';
 import { transaction, nextId } from './store.js';
 import { DataError } from '../errors.js';
@@ -12,7 +12,7 @@ import { email, password, required, validateEducation, validateCertificate, vali
 
 const now = () => new Date().toISOString();
 const defaults = () => ({ isProfilePublic: true, showEmail: false, twoFactorEnabled: false, language: 'hy', emailEnabled: true, newListingNotifications: true, forumReplyNotifications: true, directMessageNotifications: true, postCommentNotifications: true });
-const readOperations = new Set(['auth.me', 'profiles.get', 'profiles.education.options', 'profiles.education.list', 'profiles.certificates.list', 'posts.options', 'posts.get', 'posts.list', 'posts.comments.list', 'notifications.list', 'notifications.history', 'forum.categories', 'forum.list', 'forum.get', 'forum.replies.list', 'forum.replies.get', 'search.people', 'search.page', 'search.filters', 'chat.list', 'chat.directContact', 'chat.messages', 'chat.page', 'chat.participants', 'chat.loadDraft', 'settings.get', 'settings.export']);
+const readOperations = new Set(['auth.me', 'profiles.get', 'profiles.education.options', 'profiles.education.list', 'profiles.certificates.list', 'posts.options', 'posts.get', 'posts.list', 'posts.comments.list', 'notifications.list', 'notifications.history', 'forum.categories', 'forum.list', 'forum.get', 'forum.replies.list', 'forum.replies.get', 'search.people', 'search.page', 'search.filters', 'chat.list', 'chat.directContact', 'chat.messages', 'chat.page', 'chat.changes', 'chat.participants', 'chat.loadDraft', 'settings.get', 'settings.export']);
 const publicOperations = new Set(['auth.uploadEnrollmentAvatar','auth.removeEnrollmentAvatar','auth.enrollment','auth.enrollmentOptions','auth.saveEnrollment','auth.submitEnrollment','auth.logoutEnrollment','auth.verifyEmail','auth.me', 'auth.login', 'auth.register', 'auth.verifySecondFactor', 'auth.resendChallenge', 'auth.forgotPassword', 'auth.verifyRecovery', 'auth.resetPassword', 'auth.logout']);
 
 function find(records, id) {
@@ -75,7 +75,13 @@ function directContact(state,userId) {
   return {peer,room:state.rooms.find(room=>!room.isGroup&&room.participants.length===2&&room.participants.includes(own)&&room.participants.includes(peer.id))};
 }
 function messageView(state, message) {
-  return { ...message, sender: message.deleted?{id:'',name:''}:author(state, message.senderId) };
+  return { revision:'0',...message, sender: message.deleted?{id:'',name:''}:author(state, message.senderId) };
+}
+function ownMessage(state,room,id){
+  const user=me(state).id;
+  const message=visibleMessages(state,room,user,{includeRemoved:true}).find(item=>item.id===id&&item.senderId===user);
+  if(!message)throw new DataError('NOT_FOUND','The message is unavailable.');
+  return message;
 }
 function roomView(state, room) {
   const userId = me(state).id;
@@ -85,7 +91,7 @@ function roomView(state, room) {
   const other = room.participants.find(id => id !== userId);
   return { id: room.id, isGroup: room.isGroup, closed: !!room.closed||(!room.isGroup&&room.participants.length<2), ownerId:room.ownerId, metadataVersion:room.metadataVersion||'1',canManage:room.isGroup&&room.ownerId===userId&&!room.closed,keySnapshot:{versions:{membership:room.membershipVersion||'1'},keyState:'ready'}, name: room.name || participants.filter(person => person.id !== userId).map(person => person.name).join(', ') || 'Ջնջված օգտատեր', participants,
     muted: pref.muted, blocked: !room.isGroup&&isBlocked(state,userId,other), canSend:canSend(state,room), historyCutoff:pref.historyCutoff,lastReadSequence:pref.lastReadSequence,lastSequence:room.lastSequence||'0',unreadCount:messages.filter(message=>message.senderId!==userId&&BigInt(message.sequence)>BigInt(pref.lastReadSequence)).length,
-    lastMessage: messages.length ? messageView(state, messages.at(-1)) : null };
+    messageRevision:room.messageRevision||'0',lastMessage: messages.length ? messageView(state, messages.at(-1)) : null };
 }
 function challenge(state, id, purpose) {
   const item = find(state.challenges, id);
@@ -292,7 +298,27 @@ const operations = {
     return operations['chat.send'](state,room.id,data);
   },
   'chat.messages': (state,id)=>visibleMessages(state,roomForUser(state,id),me(state).id).map(message=>messageView(state,message)),
-  'chat.page': (state,id,params)=>{const page=messagePage(visibleMessages(state,roomForUser(state,id),me(state).id),params);return {...page,items:page.items.map(message=>messageView(state,message))};},
+  'chat.page': (state,id,params)=>{const room=roomForUser(state,id),page=messagePage(visibleMessages(state,room,me(state).id),params);return {...page,messageRevision:room.messageRevision||'0',items:page.items.map(message=>messageView(state,message))};},
+  'chat.changes': (state,id,params)=>{const page=changedMessages(state,roomForUser(state,id),me(state).id,params);return {...page,items:page.items.map(message=>messageView(state,message))};},
+  'chat.editMessage': (state,roomId,original,text) => {
+    const room=roomForUser(state,roomId),message=ownMessage(state,room,original.id);
+    if(message.deleted)throw new DataError('NOT_FOUND','The message is unavailable.');
+    if(!canSend(state,room))throw new DataError('FORBIDDEN','This action is unavailable.');
+    if((message.revision||'0')!==original.revision)throw new DataError('REVISION_CONFLICT','The message has changed.');
+    text=text.trim();
+    if(text.length>5000||(!text&&!message.attachment))throw new DataError('VALIDATION','Enter a message or keep an image.');
+    if(text!==message.text){message.text=text;reviseMessage(room,message);}
+    return messageView(state,message);
+  },
+  'chat.deleteMessage': (state,roomId,id) => {
+    const room=roomForUser(state,roomId),message=ownMessage(state,room,id);
+    if(!message.removed){
+      if(message.attachment)state.media=state.media.filter(item=>`media:${item.id}`!==message.attachment.url);
+      Object.assign(message,{text:'',attachment:null,deleted:true,removed:true});
+      reviseMessage(room,message);
+    }
+    return messageView(state,message);
+  },
   'chat.send': (state, roomId, data) => {
     upgradeChatState(state); upgradeForumState(state); upgradePostsState(state);const room = roomForUser(state, roomId), own = me(state).id;
     if (!room.isGroup&&room.participants.length < 2) throw new DataError('FORBIDDEN', 'Նամակագրությունն ավարտված է։');
@@ -382,10 +408,11 @@ export function createMockProvider() {
   if (channel) channel.onmessage = event => notify(event.data);
   window.addEventListener('pagehide', event => { if (event.persisted) return; for (const url of urls.values()) URL.revokeObjectURL(url); channel?.close(); });
   async function hydrate(result) {
-    const media = await transaction(state => state.media);
+    const media = new Map((await transaction(state => state.media)).map(item=>[item.id,item]));
+    for(const [id,url]of urls)if(!media.has(id)){URL.revokeObjectURL(url);urls.delete(id);}
     function walk(value) {
       if (typeof value === 'string' && value.startsWith('media:')) {
-        const id = value.slice(6), item = media.find(item => item.id === id);
+        const id = value.slice(6), item = media.get(id);
         if (!item) return '';
         if (!urls.has(id)) urls.set(id, URL.createObjectURL(item.blob));
         return urls.get(id);

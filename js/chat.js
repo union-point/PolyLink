@@ -1,4 +1,4 @@
-import { t, bindText, bindAttribute, onLanguageChange, formatDateTime } from './i18n/runtime.js';
+import { t, bindText, bindAttribute, bindMessage, onLanguageChange, formatDateTime } from './i18n/runtime.js';
 import { icon } from './chat/icons.js';
 import { groupControls } from './chat/groups.js';
 import { chat } from './services/index.js';
@@ -15,7 +15,10 @@ start(async()=>{
   const area=document.querySelector('.chat-area'),list=document.querySelector('.chat-list'),history=document.querySelector('.messages');
   const input=document.querySelector('.message-input input'),contactSearch=document.querySelector('.search-box input'),row=document.querySelector('.message-input');
   const send=document.querySelector('.send-icon'),attach=document.querySelector('.attachment-btn'),emoji=document.querySelector('.emoji-btn'),menuButton=document.querySelector('.menu-btn'),searchButton=document.querySelector('.chat-actions .action-icon:not(.menu-btn)');
+  const editDialog=document.querySelector('.edit-message-dialog'),editForm=editDialog.querySelector('form'),editText=editForm.elements.text;
+  const editSave=editForm.querySelector('[type=submit]'),editCancel=editForm.querySelector('[data-cancel-edit]'),editFields=editForm.querySelector('.dialog-body');
   let rooms=[],selected=null,state=null,generation=0,saving=false,polling=false,pollAgain=false,timer,failures=0,stopped=false,ackTimer;
+  let editing=null,editBusy=false;
   const drafts=new Map(),attachments=new Map();
   let temporary=null,openingContact=false;
   const visibleRooms=()=>temporary?[temporary,...rooms.filter(room=>
@@ -38,22 +41,25 @@ start(async()=>{
   const stopLanguage=onLanguageChange(updateDateTitles);
   const valid=s=>state===s&&!s.abort.signal.aborted;
   const bottom=()=>history.scrollHeight-history.scrollTop-history.clientHeight<40;
+  const mayEdit=room=>room.canSend!==false&&!room.closed;
+  const messageNode=id=>history.querySelector(`.message[data-message-id="${CSS.escape(id)}"]`);
   function renderList(){const visible=visibleRooms().filter(room=>room.name.toLowerCase().includes(contactSearch.value.toLowerCase()));if(!visible.length)stateMessage(list,{ messageKey: "chat.noConversations" });else list.innerHTML=visible.map(room=>renderConversation(room,selected?.id)).join('');}
   function renderHistory(s,{initial=false}={}){
     if(!valid(s))return;
     const wasBottom=bottom(),box=history.getBoundingClientRect();
     const anchor=[...history.querySelectorAll('.message')].find(node=>node.getBoundingClientRect().bottom>box.top);
     const anchorId=anchor?.dataset.messageId,offset=anchor?anchor.getBoundingClientRect().top-box.top:0,oldTop=history.scrollTop;
-    const visible=s.records.filter(record=>!search.value||(record.text||'').toLowerCase().includes(search.value.toLowerCase()));
+    const focused=document.activeElement,focusedAction=focused?.dataset.messageAction,focusedId=focusedAction&&focused.closest('.message').dataset.messageId;
+    const visible=s.records.filter(record=>!record.removed&&(!search.value||(record.text||'').toLowerCase().includes(search.value.toLowerCase())));
     if(!visible.length)stateMessage(history,{messageKey:search.value?'chat.noMatches':'chat.noMessages'});
-    else history.innerHTML=visible.map(record=>renderMessage(record,user.id,selected?.isGroup)).join('');
+    else history.innerHTML=visible.map(record=>renderMessage(record,user.id,selected.isGroup,mayEdit(selected))).join('');
     earlier.hidden=!s.hasMore;earlier.disabled=s.loading>0;
     if(initial||wasBottom&&!search.value){history.scrollTop=history.scrollHeight;incoming.hidden=true;}
     else{
-      const next=[...history.querySelectorAll('.message')].find(node=>node.dataset.messageId===anchorId);
+      const next=anchorId&&messageNode(anchorId);
       history.scrollTop=next?oldTop+next.getBoundingClientRect().top-history.getBoundingClientRect().top-offset:oldTop;
     }
-    earlier.hidden=!s.hasMore;earlier.disabled=s.loading>0;
+    if(focusedId)(messageNode(focusedId)?.querySelector(`[data-message-action="${focusedAction}"]`)||history).focus({preventScroll:true});
     scheduleAck();
   }
   function updateFile(){
@@ -69,21 +75,23 @@ start(async()=>{
     const contactStatus=document.querySelector('.contact-status');if(!selected){contactStatus.removeAttribute('data-i18n');contactStatus.textContent='';}else bindText(contactStatus,selected.closed?'chat.closed':selected.blocked?'chat.blocked':selected.canSend===false?'chat.cannotSend':selected.keySnapshot?.keyState!=='ready'&&selected.keySnapshot?'chat.updatingKeys':selected.isGroup?'chat.groupConversation':'chat.directConversation');
     input.disabled=!selected||selected.canSend===false||selected.closed||saving;send.disabled=input.disabled;attach.disabled=input.disabled;emoji.disabled=input.disabled;searchButton.disabled=!selected||!!selected.contactId;renderMenu();
   }
-  function cancel(){if(state){state.abort.abort();chat.release(state.id).catch(()=>{});}state=null;clearTimeout(ackTimer);incoming.hidden=true;}
-  async function getPage(s,params){
+  function cancel(){if(state){state.abort.abort();chat.release(state.id).catch(()=>{});}state=null;if(editDialog.open)editDialog.close();clearTimeout(ackTimer);incoming.hidden=true;}
+  async function getPage(s,params,fetchPage=chat.page){
     s.loading++;earlier.disabled=true;
-    const request=s.chain.catch(()=>{}).then(()=>{if(!valid(s))throw new DOMException('Selection changed','AbortError');return chat.page(s.id,{...params,signal:s.abort.signal});});s.chain=request;
+    const request=s.chain.catch(()=>{}).then(()=>{if(!valid(s))throw new DOMException('Selection changed','AbortError');return fetchPage(s.id,{...params,signal:s.abort.signal});});s.chain=request;
     try{return await request;}finally{s.loading--;if(valid(s))earlier.disabled=s.loading>0;else if(selected?.id!==s.id)chat.release(s.id).catch(()=>{});}
   }
   function merge(s,page,{initial=false,older=false}={}){
     if(!valid(s))return;
     const previousRecords=s.records,previous=s.records.length,previousLast=s.records.at(-1)?.sequence,atBottom=bottom();
     s.records=mergeMessages(s.records,page.items);
+    if(initial)s.revision=page.messageRevision??'0';
     if(initial||older){s.before=page.nextBefore;s.hasMore=page.hasMore;}
     if(!older&&page.nextAfter!=null)s.after=page.nextAfter;
     // An unchanged poll does not rebuild the DOM or disturb selection/scroll.
     if(initial||s.records.length!==previous||s.records.some((record,index)=>record!==previousRecords[index]))renderHistory(s,{initial});
     if(!initial&&!older&&s.records.at(-1)?.sequence!==previousLast&&!atBottom)incoming.hidden=false;
+    if(editing?.state===s&&s.records.some(message=>message.id===editing.message.id&&message.removed))editDialog.close();
   }
   function directPeer(room){
     return room.isGroup?null:room.contactId||room.participants.find(person=>person.id!==user.id)?.id;
@@ -126,7 +134,7 @@ start(async()=>{
       await restoreDraft(room,current).catch(()=>draftFailed(room));
       return;
     }
-    const s=state={id:room.id,generation:current,records:[],after:'0',before:null,hasMore:false,loading:0,chain:Promise.resolve(),abort:new AbortController(),ack:BigInt(room.lastReadSequence||'0')};
+    const s=state={id:room.id,generation:current,records:[],after:'0',before:null,revision:'0',hasMore:false,loading:0,chain:Promise.resolve(),abort:new AbortController(),ack:BigInt(room.lastReadSequence||'0')};
     stateMessage(history,{messageKey:'chat.loading'});
     await restoreDraft(room,current).catch(()=>draftFailed(room));
     if(!valid(s))return;
@@ -167,12 +175,26 @@ start(async()=>{
       if(!selected||selected.id!==target.id||BigInt(target.historyCutoff||'0')>BigInt(selected.historyCutoff||'0'))await selectRoom(target);
       else{
         const membershipChanged=selected.keySnapshot?.versions.membership!==target.keySnapshot?.versions.membership||selected.closed!==target.closed;
-        selected=target;header();const s=state;if(s&&!s.loading){
+        const editAvailabilityChanged=mayEdit(selected)!==mayEdit(target);
+        selected=target;header();const s=state;
+        if(s?.records.length&&editAvailabilityChanged)renderHistory(s);
+        if(s&&!s.loading){
           if(membershipChanged){
             await chat.release(s.id);let after=s.records.length?(BigInt(s.records[0].sequence)-1n).toString():'0';
             do{const page=await getPage(s,{after,limit:100});if(!valid(s))return;merge(s,page);if(!page.hasMore)break;if(BigInt(page.nextAfter)<=BigInt(after))throw new Error(t("chat.pageFailure"));after=page.nextAfter;}while(valid(s));
           }
           do{const after=s.after,page=await getPage(s,{after});if(!valid(s))return;merge(s,page);if(!page.hasMore)break;if(BigInt(s.after)<=BigInt(after))throw new Error(t("chat.pageFailure"));}while(valid(s));
+          if(BigInt(target.messageRevision??'0')>BigInt(s.revision)){
+            const loaded=new Set(s.records.map(message=>message.id));
+            for(;;){
+              const page=await getPage(s,{after:s.revision},chat.changes);
+              if(!valid(s))return;
+              merge(s,{items:page.items.filter(message=>loaded.has(message.id))});
+              if(BigInt(page.nextRevision)<=BigInt(s.revision))throw new Error(t('chat.pageFailure'));
+              s.revision=page.nextRevision;
+              if(!page.hasMore)break;
+            }
+          }
         }
       }
       clearPollError();
@@ -254,8 +276,60 @@ start(async()=>{
   dropdown.onkeydown=event=>{if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const items=[...dropdown.querySelectorAll('button:not(:disabled)')],index=items.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;items[next]?.focus();}};
   document.addEventListener('click',event=>{if(!event.target.closest('.chat-actions'))closeMenu();if(!picker.contains(event.target)&&!emoji.contains(event.target))closePicker();});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!dropdown.hidden){closeMenu();menuButton.focus();}if(!picker.hidden){closePicker();emoji.focus();}}});
-  history.onclick=event=>{const b=event.target.closest('.copy-btn');if(!b)return;const message=state?.records.find(r=>r.id===b.closest('.message').dataset.messageId);if(message)pending(b,area,async()=>{await navigator.clipboard.writeText(message.text);b.innerHTML=icon('check');setTimeout(()=>{b.innerHTML=icon('copy');},1000);});};
-  const unsubscribe=await chat.subscribe(event=>{if(['chat.send','chat.sendDirect','chat.incoming','chat.read','chat.mute','chat.hide','chat.block','reset'].includes(event.operation))schedule(0);});
+  function updateEditSave(){
+    const text=editText.value.trim(),message=editing?.message;
+    editSave.disabled=editBusy||!message||text===message.text||(!text&&!message.attachment);
+  }
+  editText.oninput=updateEditSave;
+  editCancel.onclick=()=>editDialog.close();
+  editDialog.addEventListener('cancel',event=>{if(editBusy)event.preventDefault();});
+  editDialog.addEventListener('close',()=>{
+    if(editDialog.open)return;
+    const target=editing;editing=null;editText.value='';
+    if(target&&valid(target.state))(messageNode(target.message.id)?.querySelector('[data-message-action="edit"]')||history).focus({preventScroll:true});
+  });
+  editForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(editSave.disabled||!editing||!valid(editing.state))return;
+    const {state:s,message}=editing,text=editText.value;
+    const savingEdit=pending(editSave,editFields,async()=>{
+      const saved=await chat.editMessage(s.id,message,text);
+      merge(s,{items:[saved]});
+    });
+    editBusy=true;editText.readOnly=true;editCancel.disabled=true;
+    const saved=await savingEdit;
+    editBusy=false;editText.readOnly=false;editCancel.disabled=false;updateEditSave();
+    if(saved&&editDialog.open)editDialog.close();
+    schedule(0);
+  };
+  history.onclick=async event=>{
+    const b=event.target.closest('button'),s=state;
+    const message=b&&s?.records.find(record=>record.id===b.closest('.message')?.dataset.messageId);
+    if(!message)return;
+    if(b.classList.contains('copy-btn')){
+      pending(b,area,async()=>{await navigator.clipboard.writeText(message.text);b.innerHTML=icon('check');setTimeout(()=>{b.innerHTML=icon('copy');},1000);});
+      return;
+    }
+    if(message.sender.id!==user.id||message.deleted)return;
+    if(b.dataset.messageAction==='edit'&&!editBusy&&mayEdit(selected)){
+      editing={state:s,message};editText.value=message.text;
+      bindMessage(editFields.querySelector('[data-status]'),'');updateEditSave();editDialog.showModal();
+    }
+    if(b.dataset.messageAction==='delete'){
+      const confirmed=await confirmAction({messageKey:'chat.confirmDeleteMessage'});
+      if(!valid(s))return;
+      const control=messageNode(message.id)?.querySelector('[data-message-action="delete"]');
+      (control||history).focus({preventScroll:true});
+      if(!confirmed||!control)return;
+      await pending(control,area,async()=>{
+        const removed=await chat.deleteMessage(s.id,message.id);
+        merge(s,{items:[removed]});
+        if(valid(s))history.focus({preventScroll:true});
+      });
+      schedule(0);
+    }
+  };
+  const unsubscribe=await chat.subscribe(event=>{if(['chat.send','chat.sendDirect','chat.editMessage','chat.deleteMessage','chat.incoming','chat.read','chat.mute','chat.hide','chat.block','reset'].includes(event.operation))schedule(0);});
   const visibility=()=>{if(document.visibilityState==='hidden')clearTimeout(timer);else{schedule(0);scheduleAck();}};document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',event=>{
     stopped=true;generation++;clearTimeout(timer);cancel();
