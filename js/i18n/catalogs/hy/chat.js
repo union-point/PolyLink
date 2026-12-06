@@ -130,7 +130,6 @@ export default {
   "chat.settings": "Կարգավորումներ",
   "chat.logout": "Դուրս գալ",
   "chat.conversations": "Զրույցներ",
-  "chat.sidebarFooter": "Ձեր զրույցները՝ մեկ տեղում",
   "chat.messages": "Հաղորդագրություններ",
   "chat.writeMessage": "Գրել հաղորդագրություն...",
   "chat.image": "Պատկեր",

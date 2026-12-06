@@ -130,7 +130,6 @@ export default {
   "chat.settings": "Settings",
   "chat.logout": "Log out",
   "chat.conversations": "Conversations",
-  "chat.sidebarFooter": "Your conversations in one place",
   "chat.messages": "Messages",
   "chat.writeMessage": "Write a message...",
   "chat.image": "Image",
