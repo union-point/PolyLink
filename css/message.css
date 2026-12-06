@@ -103,7 +103,7 @@
 .chat-dropdown-item { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 9px; padding: 12px; text-align: left; background: transparent; color: inherit; font-size: 12px; }
 .chat-dropdown-item:hover { background: var(--window-background); }
 .chat-dropdown-item.danger { color: var(--msg-danger); }
-.message-actions { position: fixed; top: 0; right: auto; left: 0; width: max-content; min-width: 0; overflow: auto; overscroll-behavior: contain; transform-origin: top left; animation: message-actions-open .14s ease-out; }
+.message-actions { position: fixed; top: 0; right: auto; left: 0; z-index: 101; width: max-content; min-width: 0; overflow: auto; overscroll-behavior: contain; transform-origin: top left; animation: message-actions-open .14s ease-out; }
 .message-actions .chat-dropdown-item { min-height: 36px; padding: 8px 10px; font-size: 14px; }
 .message-actions .chat-dropdown-item svg { width: 16px; height: 16px; }
 @keyframes message-actions-open { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
