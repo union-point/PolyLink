@@ -92,7 +92,7 @@ export default {
   "chat.leaveGroup": "Լքել խումբը",
   "chat.confirmLeave": "Լքե՞լ այս խումբը։",
   "chat.deleteConversation": "Ջնջել նամակագրությունը",
-  "chat.confirmDelete": "Հեռացնե՞լ ձեր տեսանելի նամակագրությունը։",
+  "chat.confirmDelete": "Վստա՞հ եք, որ ցանկանում եք ջնջել {name}-ի հետ ամբողջ նամակագրությունը։ Այս գործողությունը հնարավոր չէ հետարկել։",
   "chat.unblock": "Ապաարգելափակել",
   "chat.block": "Արգելափակել",
   "chat.viewProfile": "Դիտել էջը",

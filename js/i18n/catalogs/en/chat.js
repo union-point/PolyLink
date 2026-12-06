@@ -92,7 +92,7 @@ export default {
   "chat.leaveGroup": "Leave group",
   "chat.confirmLeave": "Leave this group?",
   "chat.deleteConversation": "Delete conversation",
-  "chat.confirmDelete": "Remove your visible conversation history?",
+  "chat.confirmDelete": "Are you sure you want to delete all message history with {name}? This action cannot be undone.",
   "chat.unblock": "Unblock",
   "chat.block": "Block",
   "chat.viewProfile": "View profile",

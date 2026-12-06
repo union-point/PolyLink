@@ -65,13 +65,13 @@ export const timeLabel = formatTime;
 export const monthLabel = formatMonth;
 export const relativeTime = formatRelativeTime;
 export function dateRange(start, end) { return `${monthLabel(start)} – ${monthLabel(end)}`; }
-export function confirmAction(message) {
+export function confirmAction(message, { titleKey, confirmKey = 'common.yes', cancelKey = 'common.no', destructive = false } = {}) {
   let backdrop = document.getElementById('custom-confirm-backdrop');
   if (!backdrop?.querySelector('#confirm-yes')) {
     backdrop = document.querySelector('[data-common-confirm]');
     if (!backdrop) {
       backdrop = document.createElement('div'); backdrop.dataset.commonConfirm = '';
-      backdrop.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;backdrop-filter:blur(5px)';
+      backdrop.style.cssText = 'display:none;position:fixed;inset:0;background:var(--confirm-backdrop,rgba(0,0,0,.55));align-items:center;justify-content:center;backdrop-filter:var(--confirm-backdrop-filter,blur(5px))';
       backdrop.innerHTML = '<div class="custom-confirm"><p data-confirm-message></p><div class="buttons"><button data-confirm-yes data-i18n="common.yes">Այո</button><button data-confirm-no data-i18n="common.no">Ոչ</button></div></div>';
       document.body.appendChild(backdrop);
     }
@@ -82,13 +82,34 @@ export function confirmAction(message) {
     const activeDialog = document.querySelector('dialog[open]');
     if (activeDialog && !activeDialog.contains(backdrop)) activeDialog.append(backdrop);
     const yes = backdrop.querySelector('#confirm-yes,[data-confirm-yes]'), no = backdrop.querySelector('#confirm-no,[data-confirm-no]');
-    bindMessage(backdrop.querySelector('#custom-confirm-message,[data-confirm-message]'), message);
+    const prompt = backdrop.querySelector('#custom-confirm-message,[data-confirm-message]');
+    bindMessage(prompt, message);
     backdrop.style.zIndex = '2000';
     backdrop.style.display = 'flex';
     backdrop.classList.remove('hidden'); backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true');
-    bindAttribute(backdrop, 'aria-label', 'common.confirmAction');
+    backdrop.classList.toggle('destructive-confirm', destructive);
+    let title = backdrop.querySelector('#common-confirm-title');
+    if (titleKey) {
+      if (!title) {
+        title = document.createElement('h2');
+        title.id = 'common-confirm-title';
+        prompt.before(title);
+      }
+      title.hidden = false;
+      bindText(title, titleKey);
+      backdrop.removeAttribute('data-i18n-aria-label');
+      backdrop.removeAttribute('aria-label');
+      backdrop.setAttribute('aria-labelledby', title.id);
+      prompt.id ||= 'common-confirm-message';
+      backdrop.setAttribute('aria-describedby', prompt.id);
+    } else {
+      if (title) title.hidden = true;
+      backdrop.removeAttribute('aria-labelledby');
+      backdrop.removeAttribute('aria-describedby');
+      bindAttribute(backdrop, 'aria-label', 'common.confirmAction');
+    }
     const finish = answer => { backdrop.classList.add('hidden'); backdrop.style.display = 'none'; yes.onclick = no.onclick = null; backdrop.onkeydown = null; if (previousParent && backdrop.parentNode !== previousParent) previousParent.insertBefore(backdrop, previousNext?.parentNode === previousParent ? previousNext : null); previous?.focus(); resolve(answer); };
-    bindText(yes, 'common.yes'); bindText(no, 'common.no');
+    bindText(yes, confirmKey); bindText(no, cancelKey);
     yes.onclick = () => finish(true); no.onclick = () => finish(false);
     backdrop.onkeydown = event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }

@@ -194,6 +194,29 @@ try{
   assert.equal(await input.inputValue(),'Keep this draft');
   await trigger.press('Shift+F10');
   assert.deepEqual(await messageActions.getByRole('menuitem').allTextContents(),['Պատճենել','Ջնջել']);
+  await page.keyboard.press('Escape');
+  await changeLanguage('en');
+  const openConversationDelete=async()=>{
+    await page.locator('.menu-btn').click();
+    await page.getByRole('menuitem',{name:'Delete conversation'}).click();
+  };
+  await openConversationDelete();
+  const confirmation=page.getByRole('dialog',{name:'Delete conversation'});
+  await confirmation.getByText('Are you sure you want to delete all message history with New Contact? This action cannot be undone.').waitFor();
+  assert.equal(await confirmation.evaluate(node=>getComputedStyle(node).backdropFilter),'none');
+  assert(await confirmation.getByRole('button',{name:'Cancel'}).evaluate(node=>node===document.activeElement));
+  assert.equal(await confirmation.getByRole('button',{name:'Delete',exact:true}).evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 145, 160)');
+  await screenshot('delete-conversation');
+  await changeLanguage('hy');
+  const localized=page.getByRole('dialog',{name:'Ջնջել նամակագրությունը'});
+  await localized.getByText('Վստա՞հ եք, որ ցանկանում եք ջնջել New Contact-ի հետ ամբողջ նամակագրությունը։ Այս գործողությունը հնարավոր չէ հետարկել։').waitFor();
+  await localized.getByRole('button',{name:'Չեղարկել'}).click();
+  assert.equal(await own.count(),1);
+  await changeLanguage('en');
+  await openConversationDelete();
+  await confirmation.getByRole('button',{name:'Delete',exact:true}).click();
+  await page.locator(`[data-room-id="${directRoom}"]`).waitFor({state:'detached'});
+  assert.equal(await own.count(),0);
   assert.deepEqual(errors,[]);
-  console.log('Messenger UI checks passed: contacts, group controls, sending, drafts, search, emoji, images, themes, keyboard editing, touch menu, and non-modal deletion.');
+  console.log('Messenger UI checks passed: contacts, group controls, sending, drafts, search, emoji, images, themes, keyboard editing, touch menu, and deletion.');
 }finally{await browser.close();}

@@ -167,6 +167,14 @@ button.person-row:hover { background: var(--window-background); }
 .dialog-button.danger { color: var(--msg-danger); }
 .people-empty { margin: 8px 0; font-size: 12px; line-height: 1.7; color: var(--msg-muted); }
 .messenger-page .custom-confirm { background: var(--card-background); color: var(--font-color-primary); border: 1px solid var(--msg-border); border-radius: 18px; font-size: 14px; line-height: 1.8; }
+.messenger-page .destructive-confirm { --confirm-backdrop: rgb(16 24 39 / .28); --confirm-backdrop-filter: none; }
+.destructive-confirm .custom-confirm { width: min(420px, calc(100% - 32px)); padding: 24px; text-align: start; overflow-wrap: anywhere; }
+.destructive-confirm h2 { margin: 0 0 8px; font-size: 19px; font-weight: 650; line-height: 1.4; }
+.destructive-confirm p { margin: 0; color: var(--msg-muted); }
+.destructive-confirm .buttons { flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.destructive-confirm .buttons button { min-height: 42px; padding: 10px 16px; border: 1px solid var(--msg-border); border-radius: 11px; background: var(--card-background); color: inherit; font-size: 14px; }
+.destructive-confirm button[data-confirm-yes] { border-color: transparent; background: var(--msg-danger); color: var(--card-background); }
+.destructive-confirm .buttons button:hover { filter: brightness(.94); }
 @keyframes messenger-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 1100px) {
   .messenger-page .header-container { padding: 0 20px; }

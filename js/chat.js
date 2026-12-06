@@ -264,6 +264,23 @@ start(async()=>{
   pickerClose.onclick=()=>{closePicker();emoji.focus();};emoji.onclick=()=>{picker.hidden=!picker.hidden;emoji.setAttribute('aria-expanded',String(!picker.hidden));if(!picker.hidden){closeMenu();tabs.querySelector('[aria-selected=true]').focus();}};
   const dropdown=document.createElement('div');dropdown.className='chat-dropdown';dropdown.id='chat-dropdown';dropdown.hidden=true;dropdown.setAttribute('role','menu');bindAttribute(dropdown, 'aria-label', "chat.conversationActions");document.querySelector('.chat-actions').append(dropdown);menuButton.setAttribute('aria-controls',dropdown.id);menuButton.setAttribute('aria-haspopup','menu');menuButton.setAttribute('aria-expanded','false');
   function closeMenu(){dropdown.hidden=true;menuButton.setAttribute('aria-expanded','false');}
+  async function deleteConversation(room){
+    const confirmed=await confirmAction(
+      {messageKey:'chat.confirmDelete',messageParams:{name:room.name}},
+      {titleKey:'chat.deleteConversation',confirmKey:'chat.delete',cancelKey:'common.cancel',destructive:true}
+    );
+    menuButton.focus({preventScroll:true});
+    if(!confirmed)return;
+    await chat.hide(room.id);
+    await saveDraft(room,'').catch(()=>draftFailed(room));
+    drafts.delete(room.id);attachments.delete(room.id);
+    if(selected?.id===room.id){
+      cancel();generation++;selected=null;input.value='';
+      window.history.replaceState(null,'','message.html');
+      header();updateFile();stateMessage(history,{messageKey:'chat.chooseConversation'});
+    }
+    schedule(0);
+  }
   function renderMenu(){
     const focused=document.activeElement?.dataset.menuAction;dropdown.replaceChildren();if(!selected){menuButton.hidden=true;closeMenu();return;}const room=selected,peer=room.participants?.find(p=>p.id!==user.id);
     const actions=room.contactId?[
@@ -271,7 +288,7 @@ start(async()=>{
     ]:room.isGroup?room.ownerId!==user.id&&!room.closed?[
       ['leave',"chat.leaveGroup",async()=>{if(!await confirmAction({ messageKey: "chat.confirmLeave" }))return;await chat.leaveGroup(room.id);schedule(0);},false,true]
     ]:[]:[
-      ['trash',"chat.deleteConversation",async()=>{if(!await confirmAction({ messageKey: "chat.confirmDelete" }))return;await chat.hide(room.id);await saveDraft(room,'').catch(()=>draftFailed(room));drafts.delete(room.id);attachments.delete(room.id);cancel();generation++;selected=null;input.value='';window.history.replaceState(null,'','message.html');header();updateFile();stateMessage(history,{ messageKey: "chat.chooseConversation" });schedule(0);},false,true],
+      ['trash',"chat.deleteConversation",()=>deleteConversation(room),false,true],
       ['block',room.blocked?'chat.unblock':'chat.block',async()=>{await chat.block(peer.id,!room.blocked);schedule(0);},!peer],
       ['person',"chat.viewProfile",()=>{location.href=`user.html?id=${encodeURIComponent(peer.id)}`;},!peer],
       ['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',async()=>{await chat.mute(room.id,!room.muted);schedule(0);}]
