@@ -51,7 +51,7 @@ test('localized message rendering preserves user text and treats tombstones as i
   const rendered = renderMessage(message, 'owner', true);
   assert.match(rendered, /data-i18n-content>chat\.messageDeleted &lt;b&gt;բարև&lt;\/b&gt;/);
   assert.match(rendered, /data-i18n-format="time"/);
-  assert.match(rendered, /data-i18n-aria-label="chat.messageActions"/);
+  assert.match(rendered, /class="message-content" tabindex="0" aria-haspopup="menu"/);
   assert.deepEqual(availableMessageActions(message, 'owner', true), ['copy']);
   assert.deepEqual(availableMessageActions(message, 'peer', false), ['copy', 'delete']);
   assert.deepEqual(availableMessageActions(message, 'peer', true), ['copy', 'edit', 'delete']);
@@ -59,7 +59,7 @@ test('localized message rendering preserves user text and treats tombstones as i
   const tombstone = renderMessage({...message,deleted:true,sender:{id:'',name:''}}, 'owner', true);
   assert.match(tombstone, /data-i18n="chat.messageDeleted"/);
   assert.match(tombstone, /data-i18n="chat.deletedAccount"/);
-  assert.doesNotMatch(tombstone, /data-message-menu/);
+  assert.doesNotMatch(tombstone, /aria-haspopup/);
   const conversation = renderConversation({id:'room',name:'User group <name>',lastMessage:message,unreadCount:'9007199254740993'}, 'room');
   assert.match(conversation, /User group &lt;name&gt;/);
   assert.match(conversation, /9007199254740993/);

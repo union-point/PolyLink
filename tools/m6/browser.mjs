@@ -9,14 +9,14 @@ async function mutateMessage(sender,recipients,room,original,label){
     await page.goto(url);await page.locator(message).waitFor();
   }
   for(const page of recipients){
-    await page.locator(`${message} [data-message-menu]`).click();
-    assert.deepEqual(await page.locator('#message-actions [role=menuitem]').allTextContents(),['Պատճենել հաղորդագրությունը']);
+    await page.locator(`${message} .message-content`).press('Shift+F10');
+    assert.deepEqual(await page.locator('#message-actions [role=menuitem]').allTextContents(),['Պատճենել']);
     await page.keyboard.press('Escape');
   }
 
   const draft=sender.locator('.message-input textarea');await draft.fill(`${label} draft`);
-  const trigger=sender.locator(`${message} [data-message-menu]`),preview=sender.locator('.editing-preview');
-  const openEdit=()=>sender.getByRole('menuitem',{name:'Խմբագրել հաղորդագրությունը'}).click();
+  const trigger=sender.locator(`${message} .message-content`),preview=sender.locator('.editing-preview');
+  const openEdit=()=>sender.getByRole('menuitem',{name:'Խմբագրել'}).click();
   await sender.locator(`${message} .message-text`).click({button:'right'});
   await openEdit();await preview.waitFor();
   assert.equal(await draft.inputValue(),`${label} original`);
@@ -24,7 +24,7 @@ async function mutateMessage(sender,recipients,room,original,label){
   await draft.fill('Discard this edit');
   await preview.getByRole('button',{name:'Չեղարկել'}).click();
   assert.equal(await draft.inputValue(),`${label} draft`);
-  await trigger.click();await openEdit();
+  await trigger.press('Shift+F10');await openEdit();
   await draft.fill(`  ${label} revised text\nsecond line  `);
   await sender.getByRole('button',{name:'Պահպանել',exact:true}).click();
   await preview.waitFor({state:'hidden'});
@@ -34,7 +34,7 @@ async function mutateMessage(sender,recipients,room,original,label){
     assert.equal(await page.locator(`${message} [data-i18n-content]`).textContent(),`${label} revised text\nsecond line`);
   }
 
-  const openDelete=async()=>{await trigger.click();await sender.getByRole('menuitem',{name:'Ջնջել հաղորդագրությունը'}).click();};
+  const openDelete=async()=>{await trigger.press('Shift+F10');await sender.getByRole('menuitem',{name:'Ջնջել'}).click();};
   const confirm=sender.locator('#message-actions[role=group]');
   await openDelete();await confirm.getByRole('button',{name:'Չեղարկել'}).click();
   assert.equal(await sender.locator(message).count(),1);

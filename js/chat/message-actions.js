@@ -4,19 +4,20 @@ import { icon } from './icons.js';
 const actions = {
   copy: ['chat.copy', 'copy'],
   edit: ['chat.editMessage', 'edit'],
-  delete: ['chat.deleteMessage', 'trash'],
+  delete: ['chat.delete', 'trash'],
 };
 
-export function messageActionPopover({ area, history, messageNode, available, onAction }) {
+export function messageActionPopover({ history, messageNode, available, onAction }) {
   const surface = document.createElement('div');
   surface.className = 'chat-dropdown message-actions';
   surface.id = 'message-actions';
   surface.hidden = true;
-  history.after(surface);
+  document.body.append(surface);
 
   let current = null;
   let press = null;
-  const triggerFor = id => messageNode(id)?.querySelector('[data-message-menu]');
+  const triggerFor = id => messageNode(id)?.querySelector('.message-content[tabindex]');
+  const viewport = window.visualViewport;
 
   function close({ focus = false } = {}) {
     if (!current) return;
@@ -24,13 +25,13 @@ export function messageActionPopover({ area, history, messageNode, available, on
     trigger?.setAttribute('aria-expanded', 'false');
     surface.hidden = true;
     surface.replaceChildren();
+    history.classList.remove('is-menu-open');
     current = null;
     if (focus) (trigger || history).focus({ preventScroll: true });
   }
 
   function sync() {
     if (!current) return;
-    const node = messageNode(current.id);
     const trigger = triggerFor(current.id);
     const allowed = available(current.id);
     if (!trigger || current.actions !== allowed.join(',')) {
@@ -38,7 +39,7 @@ export function messageActionPopover({ area, history, messageNode, available, on
       return;
     }
     const clip = history.getBoundingClientRect();
-    const anchor = node.querySelector('.message-content').getBoundingClientRect();
+    const anchor = trigger.getBoundingClientRect();
     const gap = 6;
     if (clip.height <= 2 * gap || anchor.bottom <= clip.top || anchor.top >= clip.bottom) {
       const focused = surface.contains(document.activeElement);
@@ -46,16 +47,17 @@ export function messageActionPopover({ area, history, messageNode, available, on
       if (focused) history.focus({ preventScroll: true });
       return;
     }
-    surface.style.maxHeight = `${clip.height - 2 * gap}px`;
-    const { width, height } = surface.getBoundingClientRect();
-    const edge = node.classList.contains('sent') ? anchor.right - width : anchor.left;
-    const left = Math.max(clip.left + gap, Math.min(edge, clip.right - width - gap));
-    const below = anchor.bottom + gap;
-    const preferred = below + height <= clip.bottom ? below : anchor.top - height - gap;
-    const top = Math.max(clip.top + gap, Math.min(preferred, clip.bottom - height - gap));
-    const bounds = area.getBoundingClientRect();
-    surface.style.left = `${left - bounds.left}px`;
-    surface.style.top = `${top - bounds.top}px`;
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? document.documentElement.clientWidth;
+    const height = viewport?.height ?? document.documentElement.clientHeight;
+    surface.style.maxWidth = `${width - 2 * gap}px`;
+    surface.style.maxHeight = `${height - 2 * gap}px`;
+    const { x, y } = current.point ?? { x: anchor.left, y: anchor.bottom + gap };
+    const left = Math.max(viewportLeft + gap, Math.min(x, viewportLeft + width - surface.offsetWidth - gap));
+    const top = Math.max(viewportTop + gap, Math.min(y, viewportTop + height - surface.offsetHeight - gap));
+    surface.style.left = `${left}px`;
+    surface.style.top = `${top}px`;
     trigger.setAttribute('aria-expanded', 'true');
   }
 
@@ -95,11 +97,11 @@ export function messageActionPopover({ area, history, messageNode, available, on
     if (current) cancel.focus({ preventScroll: true });
   }
 
-  function open(id, fromTouch = false) {
+  function open(id, point, fromTouch = false) {
     const allowed = available(id);
-    if (!allowed.length || current?.id === id) return;
+    if (!allowed.length || (fromTouch && current?.fromTouch && current.id === id)) return;
     close();
-    current = { id, mode: 'menu', actions: allowed.join(','), fromTouch };
+    current = { id, point, mode: 'menu', actions: allowed.join(','), fromTouch };
     surface.setAttribute('role', 'menu');
     surface.removeAttribute('aria-labelledby');
     bindAttribute(surface, 'aria-label', 'chat.messageActions');
@@ -115,6 +117,7 @@ export function messageActionPopover({ area, history, messageNode, available, on
       control.setAttribute('role', 'menuitem');
       control.tabIndex = -1;
     }
+    history.classList.add('is-menu-open');
     surface.hidden = false;
     sync();
     surface.querySelector('button')?.focus({ preventScroll: true });
@@ -129,23 +132,16 @@ export function messageActionPopover({ area, history, messageNode, available, on
     press = null;
   }
 
-  history.addEventListener('click', event => {
-    const trigger = event.target.closest('[data-message-menu]');
-    if (!trigger) return;
-    const id = messageId(trigger);
-    if (current?.id === id) close({ focus: true });
-    else open(id);
-  });
   history.addEventListener('contextmenu', event => {
     const id = messageId(event.target);
     if (!id || !available(id).length) return;
     event.preventDefault();
     const fromTouch = event.pointerType === 'touch' || press?.id === id;
     cancelPress();
-    open(id, fromTouch);
+    open(id, { x: event.clientX, y: event.clientY }, fromTouch);
   });
   history.addEventListener('keydown', event => {
-    const trigger = event.target.closest('[data-message-menu]');
+    const trigger = event.target.closest('.message-content[tabindex]');
     if (!trigger) return;
     const id = messageId(trigger);
     if (event.key === 'Escape' && current?.id === id) {
@@ -165,7 +161,10 @@ export function messageActionPopover({ area, history, messageNode, available, on
     const id = messageId(event.target);
     if (!id || !available(id).length) return;
     const { pointerId, clientX, clientY } = event;
-    press = { id, pointerId, clientX, clientY, timer: setTimeout(() => { cancelPress(); open(id, true); }, 500) };
+    press = { id, pointerId, clientX, clientY, timer: setTimeout(() => {
+      cancelPress();
+      open(id, { x: clientX, y: clientY }, true);
+    }, 500) };
   });
   // A compatibility mouse event after touch release would move focus back to history.
   history.addEventListener('mousedown', event => {
@@ -179,9 +178,12 @@ export function messageActionPopover({ area, history, messageNode, available, on
   });
   history.addEventListener('scroll', () => { cancelPress(); sync(); });
   new ResizeObserver(sync).observe(history);
+  window.addEventListener('resize', sync);
+  viewport?.addEventListener('resize', sync);
+  viewport?.addEventListener('scroll', sync);
 
   document.addEventListener('pointerdown', event => {
-    if (current && !surface.contains(event.target) && !triggerFor(current.id)?.contains(event.target)) close();
+    if (current && !surface.contains(event.target)) close();
   });
   document.addEventListener('focusin', event => {
     if (current && !surface.contains(event.target) && !triggerFor(current.id)?.contains(event.target)) close();
@@ -207,5 +209,5 @@ export function messageActionPopover({ area, history, messageNode, available, on
     items[next].focus();
   });
 
-  return { close, sync, reset() { cancelPress(); close(); } };
+  return { sync, isOpen: () => current !== null, reset() { cancelPress(); close(); } };
 }

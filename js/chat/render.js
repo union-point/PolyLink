@@ -19,12 +19,14 @@ export function availableMessageActions(message, ownId, canEdit) {
   return actions;
 }
 
-export function renderMessage(message, ownId, group = false) {
+export function renderMessage(message, ownId, group = false, consecutive = false) {
   const sent = message.sender.id === ownId;
-  const menu = availableMessageActions(message, ownId, false).length ? `<button type="button" class="icon-button" data-message-menu aria-haspopup="menu" aria-controls="message-actions" aria-expanded="false" data-i18n-aria-label="chat.messageActions" data-i18n-title="chat.messageActions">${icon('more')}</button>` : '';
-  return `<div class="message ${sent ? 'sent' : 'received'}" data-message-id="${e(message.id)}" data-sequence="${e(message.sequence)}"><div class="message-content">
+  const menu = availableMessageActions(message, ownId, false).length ? ' tabindex="0" aria-haspopup="menu" aria-controls="message-actions" aria-expanded="false"' : '';
+  return `<div class="message ${sent ? 'sent' : 'received'}${consecutive ? ' is-consecutive' : ''}" data-message-id="${e(message.id)}" data-sequence="${e(message.sequence)}"><div class="message-content"${menu}>
     ${group ? `<div class="message-author">${message.sender.id ? e(message.sender.name) : htmlText('chat.deletedAccount')}</div>` : ''}
-    ${message.deleted ? `<div class="message-text">${htmlText('chat.messageDeleted')}</div>` : message.text ? `<div class="message-text"><span data-i18n-content>${e(message.text)}</span></div>` : ''}
-    ${message.attachment ? `<img src="${e(safeUrl(message.attachment.url, { image: true }))}" ${message.attachment.name ? `alt="${e(message.attachment.name)}"` : 'data-i18n-alt="chat.image"'} class="message-image">` : ''}
-    <div class="message-time"><span class="message-date-tooltip" title="${e(formatDateTime(message.createdAt))}" data-message-date="${e(message.createdAt)}">${htmlFormat('time',message.createdAt)}</span>${!message.deleted && (message.revision ?? '0') !== '0' ? htmlText('chat.edited') : ''}${menu}</div></div></div>`;
+    <div class="message-bubble">
+      ${message.deleted ? `<div class="message-text">${htmlText('chat.messageDeleted')}</div>` : message.text ? `<div class="message-text"><span data-i18n-content>${e(message.text)}</span></div>` : ''}
+      ${message.attachment ? `<img src="${e(safeUrl(message.attachment.url, { image: true }))}" ${message.attachment.name ? `alt="${e(message.attachment.name)}"` : 'data-i18n-alt="chat.image"'} class="message-image">` : ''}
+      <div class="message-time"><time class="message-date-tooltip" datetime="${e(message.createdAt)}" title="${e(formatDateTime(message.createdAt))}" data-message-date="${e(message.createdAt)}">${htmlFormat('time',message.createdAt)}</time>${!message.deleted && (message.revision ?? '0') !== '0' ? htmlText('chat.edited') : ''}</div>
+    </div></div></div>`;
 }

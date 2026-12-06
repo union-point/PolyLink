@@ -2,7 +2,7 @@ import { t, bindText, bindAttribute, bindMessage, onLanguageChange, formatDateTi
 import { icon } from './chat/icons.js';
 import { groupControls } from './chat/groups.js';
 import { chat } from './services/index.js';
-import { bootstrap, start, pending, stateMessage, showError, confirmAction } from './shared/ui.js';
+import { bootstrap, start, pending, stateMessage, showError, confirmAction, notify } from './shared/ui.js';
 import { validateImage } from './data/validation.js';
 import { openDirectWithUnblock } from './chat/direct-contact.js';
 import { renderConversation, renderMessage, availableMessageActions } from './chat/render.js';
@@ -43,7 +43,7 @@ start(async()=>{
   const messageNode=id=>history.querySelector(`.message[data-message-id="${CSS.escape(id)}"]`);
   const messageFor=id=>state?.records.find(message=>message.id===id);
   const available=id=>availableMessageActions(messageFor(id),user.id,mayEdit(selected)&&!saving&&!editing?.pending);
-  const messagePopover=messageActionPopover({area,history,messageNode,available,onAction:actOnMessage});
+  const messagePopover=messageActionPopover({history,messageNode,available,onAction:actOnMessage});
   const stopLanguage=onLanguageChange(()=>{updateDateTitles();messagePopover.sync();});
   function renderList(){const visible=visibleRooms().filter(room=>room.name.toLowerCase().includes(contactSearch.value.toLowerCase()));if(!visible.length)stateMessage(list,{ messageKey: "chat.noConversations" });else list.innerHTML=visible.map(room=>renderConversation(room,selected?.id)).join('');}
   function renderHistory(s,{initial=false}={}){
@@ -51,17 +51,20 @@ start(async()=>{
     const wasBottom=bottom(),box=history.getBoundingClientRect();
     const anchor=[...history.querySelectorAll('.message')].find(node=>node.getBoundingClientRect().bottom>box.top);
     const anchorId=anchor?.dataset.messageId,offset=anchor?anchor.getBoundingClientRect().top-box.top:0,oldTop=history.scrollTop;
-    const focusedId=document.activeElement?.closest('[data-message-menu]')?.closest('.message').dataset.messageId;
+    const focusedId=document.activeElement?.closest('.message-content')?.closest('.message').dataset.messageId;
     const visible=s.records.filter(record=>!record.removed&&(!search.value||(record.text||'').toLowerCase().includes(search.value.toLowerCase())));
     if(!visible.length)stateMessage(history,{messageKey:search.value?'chat.noMatches':'chat.noMessages'});
-    else history.innerHTML=visible.map(record=>renderMessage(record,user.id,selected.isGroup)).join('');
+    else history.innerHTML=visible.map((record,index)=>{
+      const sender=record.sender.id;
+      return renderMessage(record,user.id,selected.isGroup,!!sender&&sender===visible[index-1]?.sender.id);
+    }).join('');
     earlier.hidden=!s.hasMore;earlier.disabled=s.loading>0;
-    if(initial||wasBottom&&!search.value){history.scrollTop=history.scrollHeight;incoming.hidden=true;}
+    if(initial||wasBottom&&!search.value&&!messagePopover.isOpen()){history.scrollTop=history.scrollHeight;incoming.hidden=true;}
     else{
       const next=anchorId&&messageNode(anchorId);
       history.scrollTop=next?oldTop+next.getBoundingClientRect().top-history.getBoundingClientRect().top-offset:oldTop;
     }
-    if(focusedId)(messageNode(focusedId)?.querySelector('[data-message-menu]')||history).focus({preventScroll:true});
+    if(focusedId)(messageNode(focusedId)?.querySelector('.message-content[tabindex]')||history).focus({preventScroll:true});
     messagePopover.sync();
     scheduleAck();
   }
@@ -86,7 +89,7 @@ start(async()=>{
   }
   function merge(s,page,{initial=false,older=false}={}){
     if(!valid(s))return;
-    const previousRecords=s.records,previous=s.records.length,previousLast=s.records.at(-1)?.sequence,atBottom=bottom();
+    const previousRecords=s.records,previous=s.records.length,previousLast=s.records.at(-1)?.sequence,atBottom=bottom()&&!messagePopover.isOpen();
     s.records=mergeMessages(s.records,page.items);
     if(initial)s.revision=page.messageRevision??'0';
     if(initial||older){s.before=page.nextBefore;s.hasMore=page.hasMore;}
@@ -353,9 +356,7 @@ start(async()=>{
     if(action==='edit')beginEditing(message);
     if(action==='copy'){
       const copied=await pending(null,area,()=>navigator.clipboard.writeText(message.text));
-      if(!copied||!valid(s))return;
-      const trigger=messageNode(id)?.querySelector('[data-message-menu]');
-      if(trigger){trigger.innerHTML=icon('check');setTimeout(()=>{trigger.innerHTML=icon('more');},1000);}
+      if(copied&&valid(s))notify({messageKey:'chat.copied'});
     }
     if(action==='delete'){
       await pending(null,area,async()=>merge(s,{items:[await chat.deleteMessage(s.id,id)]}));
