@@ -136,6 +136,7 @@ public class SecurityConfiguration {
                                         "/chat/direct/*",
                                         "/chat/export",
                                         "/chat/rooms/*/messages",
+                                        "/chat/rooms/*/messages/changes",
                                         "/chat/rooms/*/keys",
                                         "/chat/rooms/*/participants",
                                         "/chat/attachments/*")
@@ -173,9 +174,17 @@ public class SecurityConfiguration {
                                         "/search/filters")
                                 .permitAll();
                     if (enabled && messenger) {
-                        authorize.requestMatchers(HttpMethod.PATCH, "/chat/rooms/*").permitAll();
                         authorize
-                                .requestMatchers(HttpMethod.DELETE, "/chat/rooms/*/participants/*")
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/chat/rooms/*",
+                                        "/chat/rooms/*/messages/*")
+                                .permitAll();
+                        authorize
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/chat/rooms/*/participants/*",
+                                        "/chat/rooms/*/messages/*")
                                 .permitAll();
                     }
                     if (enabled) {

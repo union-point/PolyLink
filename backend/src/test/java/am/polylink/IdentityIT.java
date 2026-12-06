@@ -746,7 +746,7 @@ class IdentityIT {
                                 method,
                                 HttpRequest.BodyPublishers.ofString(
                                         mapper.writeValueAsString(body)));
-            else request.GET();
+            else request.method(method, HttpRequest.BodyPublishers.noBody());
             last =
                     HttpClient.newHttpClient()
                             .send(request.build(), HttpResponse.BodyHandlers.ofString());
