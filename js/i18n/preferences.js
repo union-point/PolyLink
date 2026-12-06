@@ -49,8 +49,8 @@ export function mountLanguageSwitcher() {
     });
   }
   if (!document.querySelector('link[data-language-style]')) { const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = './css/language.css'; style.dataset.languageStyle = ''; document.head.append(style); }
-  const isAuthEntryPage = page === 'login.html' || page === 'register.html';
-  if (!isAuthEntryPage && !document.querySelector('.header-container, [data-language-control]')) {
+  const hideAuthLanguageSwitcher = ['login.html', 'register.html', 'forgot.html'].includes(page);
+  if (!hideAuthLanguageSwitcher && !document.querySelector('.header-container, [data-language-control]')) {
     const root = document.createElement('div'); root.dataset.languageControl = ''; root.className = 'language-control';
     const select = document.createElement('select'); select.dataset.languageSwitcher = ''; select.setAttribute('aria-label', 'Language'); select.setAttribute('data-i18n-aria-label', 'common.language');
     for (const [value, label] of [['hy', 'Հայերեն'], ['en', 'English']]) { const option = document.createElement('option'); option.value = value; option.textContent = label; select.append(option); }
