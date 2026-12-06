@@ -1,0 +1,19 @@
+[plugins."browser@openai-bundled"]
+enabled = true
+
+# Match skill names rather than versioned plugin-cache paths.
+[[skills.config]]
+name = "react-best-practices"
+enabled = false
+
+[[skills.config]]
+name = "shadcn"
+enabled = false
+
+[[skills.config]]
+name = "stripe-best-practices"
+enabled = false
+
+[[skills.config]]
+name = "supabase-postgres-best-practices"
+enabled = false
