@@ -132,6 +132,10 @@ export function messageActionPopover({ history, messageNode, available, onAction
     press = null;
   }
 
+  history.addEventListener('click', event => {
+    const trigger = event.target.closest('.message-content[tabindex]');
+    if (event.detail === 0 && trigger) open(messageId(trigger));
+  });
   history.addEventListener('contextmenu', event => {
     const id = messageId(event.target);
     if (!id || !available(id).length) return;
@@ -148,7 +152,7 @@ export function messageActionPopover({ history, messageNode, available, onAction
       event.preventDefault();
       event.stopPropagation();
       close({ focus: true });
-    } else if (event.key === 'ArrowDown' || event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10') {
+    } else if (['Enter', ' ', 'ArrowDown', 'ContextMenu'].includes(event.key) || event.shiftKey && event.key === 'F10') {
       event.preventDefault();
       open(id);
     }
@@ -195,14 +199,16 @@ export function messageActionPopover({ history, messageNode, available, onAction
       close({ focus: true });
       return;
     }
-    if (current.mode !== 'menu') return;
+    const items = [...surface.querySelectorAll('button')];
     if (event.key === 'Tab') {
-      close({ focus: true });
+      if (current.mode === 'menu' || document.activeElement === items.at(event.shiftKey ? 0 : -1)) {
+        close({ focus: true });
+      }
       return;
     }
+    if (current.mode !== 'menu') return;
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const items = [...surface.querySelectorAll('button')];
     const index = items.indexOf(document.activeElement);
     const offset = event.key === 'ArrowUp' ? -1 : 1;
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + offset + items.length) % items.length;

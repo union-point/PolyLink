@@ -21,7 +21,7 @@ export function availableMessageActions(message, ownId, canEdit) {
 
 export function renderMessage(message, ownId, group = false, consecutive = false) {
   const sent = message.sender.id === ownId;
-  const menu = availableMessageActions(message, ownId, false).length ? ' tabindex="0" aria-haspopup="menu" aria-controls="message-actions" aria-expanded="false"' : '';
+  const menu = availableMessageActions(message, ownId, false).length ? ' role="button" tabindex="0" aria-haspopup="menu" aria-controls="message-actions" aria-expanded="false"' : '';
   return `<div class="message ${sent ? 'sent' : 'received'}${consecutive ? ' is-consecutive' : ''}" data-message-id="${e(message.id)}" data-sequence="${e(message.sequence)}"><div class="message-content"${menu}>
     ${group ? `<div class="message-author">${message.sender.id ? e(message.sender.name) : htmlText('chat.deletedAccount')}</div>` : ''}
     <div class="message-bubble">

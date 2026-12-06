@@ -87,7 +87,10 @@ export function confirmAction(message, { titleKey, confirmKey = 'common.yes', ca
     backdrop.style.zIndex = '2000';
     backdrop.style.display = 'flex';
     backdrop.classList.remove('hidden'); backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true');
+    const wasDestructive = backdrop.classList.contains('destructive-confirm');
     backdrop.classList.toggle('destructive-confirm', destructive);
+    if (destructive && !wasDestructive) no.after(yes);
+    if (!destructive && wasDestructive) yes.after(no);
     let title = backdrop.querySelector('#common-confirm-title');
     if (titleKey) {
       if (!title) {

@@ -265,21 +265,25 @@ start(async()=>{
   const dropdown=document.createElement('div');dropdown.className='chat-dropdown';dropdown.id='chat-dropdown';dropdown.hidden=true;dropdown.setAttribute('role','menu');bindAttribute(dropdown, 'aria-label', "chat.conversationActions");document.querySelector('.chat-actions').append(dropdown);menuButton.setAttribute('aria-controls',dropdown.id);menuButton.setAttribute('aria-haspopup','menu');menuButton.setAttribute('aria-expanded','false');
   function closeMenu(){dropdown.hidden=true;menuButton.setAttribute('aria-expanded','false');}
   async function deleteConversation(room){
+    closeMenu();
+    menuButton.focus({preventScroll:true});
     const confirmed=await confirmAction(
       {messageKey:'chat.confirmDelete',messageParams:{name:room.name}},
       {titleKey:'chat.deleteConversation',confirmKey:'chat.delete',cancelKey:'common.cancel',destructive:true}
     );
-    menuButton.focus({preventScroll:true});
     if(!confirmed)return;
     await chat.hide(room.id);
-    await saveDraft(room,'').catch(()=>draftFailed(room));
+    rooms=rooms.filter(item=>item.id!==room.id);
     drafts.delete(room.id);attachments.delete(room.id);
-    if(selected?.id===room.id){
+    const viewingRoom=selected?.id===room.id||!selected&&new URLSearchParams(location.search).get('room')===room.id;
+    if(viewingRoom){
+      if([menuButton,document.body].includes(document.activeElement))history.focus({preventScroll:true});
       cancel();generation++;selected=null;input.value='';
       window.history.replaceState(null,'','message.html');
       header();updateFile();stateMessage(history,{messageKey:'chat.chooseConversation'});
     }
-    schedule(0);
+    renderList();schedule(0);
+    await saveDraft(room,'').catch(()=>draftFailed(room));
   }
   function renderMenu(){
     const focused=document.activeElement?.dataset.menuAction;dropdown.replaceChildren();if(!selected){menuButton.hidden=true;closeMenu();return;}const room=selected,peer=room.participants?.find(p=>p.id!==user.id);
@@ -294,7 +298,7 @@ start(async()=>{
     ];
     if(!room.contactId)actions.push(['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',async()=>{await chat.mute(room.id,!room.muted);schedule(0);}]);
     menuButton.hidden=!actions.length;menuButton.disabled=!actions.length;if(!actions.length)closeMenu();
-    for(const [symbol,label,action,disabled,danger]of actions){const b=document.createElement('button');b.type='button';b.className=`chat-dropdown-item${danger?' danger':''}`;b.innerHTML=icon(symbol);const actionLabel=document.createElement('span');bindText(actionLabel,label);b.append(actionLabel);b.disabled=!!disabled;b.dataset.menuAction=symbol;b.setAttribute('role','menuitem');b.onclick=async()=>{if(await pending(b,area,action))closeMenu();};dropdown.append(b);if(!dropdown.hidden&&focused===symbol)b.focus();}
+    for(const [symbol,label,action,disabled,danger]of actions){const b=document.createElement('button');b.type='button';b.className=`chat-dropdown-item${danger?' danger':''}`;b.innerHTML=icon(symbol);const actionLabel=document.createElement('span');bindText(actionLabel,label);b.append(actionLabel);b.disabled=!!disabled;b.dataset.menuAction=symbol;b.setAttribute('role','menuitem');b.onclick=async()=>{if(await pending(b,area,action)&&selected?.id===room.id)closeMenu();};dropdown.append(b);if(!dropdown.hidden&&focused===symbol)b.focus();}
   }
   menuButton.onclick=()=>{dropdown.hidden=!dropdown.hidden;menuButton.setAttribute('aria-expanded',String(!dropdown.hidden));if(!dropdown.hidden){closePicker();dropdown.querySelector('button:not(:disabled)')?.focus();}};
   dropdown.onkeydown=event=>{if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const items=[...dropdown.querySelectorAll('button:not(:disabled)')],index=items.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;items[next]?.focus();}};

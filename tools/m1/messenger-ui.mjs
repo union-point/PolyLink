@@ -133,7 +133,7 @@ try{
 
   const own=page.locator('.message.sent').filter({hasText:'First direct message'}),trigger=own.locator('.message-content');
   const messageActions=page.locator('#message-actions'),editPreview=page.locator('.editing-preview');
-  assert.equal(await own.getByRole('button').count(),0);
+  assert.equal(await own.locator('button').count(),0);
   assert.equal(await own.locator('.message-bubble time').count(),1);
   const cursor=await own.locator('.message-bubble').boundingBox();
   const x=Math.floor(cursor.x+12),y=Math.floor(cursor.y+12);
@@ -149,7 +149,7 @@ try{
   await page.locator('input[type=file]').setInputFiles({name:'draft.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5N0AAAAASUVORK5CYII=','base64')});
   const draftImage=page.locator('.attachment-preview img');
   await draftImage.waitFor();
-  await trigger.press('ArrowDown');
+  await trigger.press('Enter');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await editPreview.waitFor();
@@ -222,6 +222,8 @@ try{
   assert.equal(await confirmation.evaluate(node=>getComputedStyle(node).backdropFilter),'none');
   assert(await confirmation.getByRole('button',{name:'Cancel'}).evaluate(node=>node===document.activeElement));
   assert.equal(await confirmation.getByRole('button',{name:'Delete',exact:true}).evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 145, 160)');
+  assert.deepEqual(await confirmation.getByRole('button').allTextContents(),['Cancel','Delete']);
+  await page.locator('[data-toast]').waitFor({state:'hidden'});
   await screenshot('delete-conversation');
   await changeLanguage('hy');
   const localized=page.getByRole('dialog',{name:'Ջնջել նամակագրությունը'});
@@ -233,6 +235,7 @@ try{
   await confirmation.getByRole('button',{name:'Delete',exact:true}).click();
   await page.locator(`[data-room-id="${directRoom}"]`).waitFor({state:'detached'});
   assert.equal(await own.count(),0);
+  assert(await page.locator('.messages').evaluate(node=>node===document.activeElement));
   assert.deepEqual(errors,[]);
   console.log('Messenger UI checks passed: contacts, group controls, sending, drafts, search, emoji, images, themes, keyboard editing, touch menu, and deletion.');
 }finally{await browser.close();}
