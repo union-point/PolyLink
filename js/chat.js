@@ -324,7 +324,7 @@ start(async()=>{
     const pinned=bottom(),{draft}=editing;editing=null;
     input.value=draft.text;input.setSelectionRange(draft.start,draft.end,draft.direction);
     bindMessage(editOriginal,'');bindMessage(editStatus,'');updateComposer();
-    if(focus)input.focus({preventScroll:true});
+    if(focus)(input.disabled?history:input).focus({preventScroll:true});
     if(pinned)history.scrollTop=history.scrollHeight;
   }
   editCancel.onclick=()=>finishEditing({focus:true});

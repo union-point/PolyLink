@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { waitForAsync } from './browser-wait.mjs';
 const origin=process.env.M1_FRONTEND||'http://localhost:8001';
 const browser=await chromium.launch({headless:true,executablePath:process.env.M1_CHROMIUM||undefined});
 const context=await browser.newContext({viewport:{width:1440,height:1000}});
@@ -68,7 +69,12 @@ try{
   }
   await openContact();
   assert.equal((await service('directContact','99')).roomId,null);
+  const waitForContactDraft=text=>waitForAsync(page,async text=>{
+    const {chat}=await import('/js/services/index.js');
+    return (await chat.loadDraft('contact:99'))===text;
+  },text);
   await input.fill('media:Keep this draft');
+  await waitForContactDraft('media:Keep this draft');
   await page.goto(origin+'/search.html');
   await page.goBack();await temporary.waitFor();
   await page.waitForFunction(()=>document.querySelector('.message-input textarea').value==='media:Keep this draft');
@@ -76,6 +82,7 @@ try{
   await openContact();
   assert.equal(await input.inputValue(),'media:Keep this draft');
   await input.fill(' ');
+  await waitForContactDraft('');
   await page.goto(origin+'/search.html');
   await page.goBack();await ready();
   assert.equal(await temporary.count(),0);
@@ -107,6 +114,74 @@ try{
   await page.locator('.messages').getByText('First direct message',{exact:true}).waitFor();
   await screenshot('saved-conversation');
   console.log('Direct chat checks passed: search entry, draft recovery, discard of empty drafts, blank and failed sends, first send, and reopening saved history.');
+
+  const own=page.locator('.message.sent').filter({hasText:'First direct message'}),trigger=own.locator('[data-message-menu]');
+  const messageActions=page.locator('#message-actions'),editPreview=page.locator('.editing-preview');
+  await input.fill('Keep this draft');
+  await input.evaluate(node=>node.setSelectionRange(1,5,'backward'));
+  await page.locator('input[type=file]').setInputFiles({name:'draft.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5N0AAAAASUVORK5CYII=','base64')});
+  const draftImage=page.locator('.attachment-preview img');
+  await draftImage.waitFor();
+  await trigger.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await editPreview.waitFor();
+  assert.equal(await input.inputValue(),'First direct message');
+  assert.equal(await draftImage.isVisible(),false);
+  await input.fill('Revised while keeping my draft');
+  const changeLanguage=language=>page.evaluate(async value=>(await import('/js/i18n/preferences.js')).changeLanguage(value),language);
+  await changeLanguage('en');
+  await editPreview.getByText('Editing message',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Revised while keeping my draft');
+  await screenshot('inline-message-edit');
+  await changeLanguage('hy');
+  await page.evaluate(async()=>{
+    const {mockControls}=await import('/js/data/client.js');
+    await (await mockControls()).failNext('chat.editMessage');
+  });
+  const save=page.getByRole('button',{name:'Պահպանել',exact:true});
+  await save.focus();await save.press('Enter');
+  await page.locator('.composer [role=alert]').filter({hasText:/\S/}).waitFor();
+  assert.equal(await input.inputValue(),'Revised while keeping my draft');
+  assert(await input.evaluate(node=>node===document.activeElement));
+  await input.press('Escape');
+  assert.equal(await input.inputValue(),'Keep this draft');
+  assert.deepEqual(await input.evaluate(node=>[node.selectionStart,node.selectionEnd,node.selectionDirection]),[1,5,'backward']);
+  await draftImage.waitFor();
+
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(async()=>{const {setTheme}=await import('/js/shared/ui.js');setTheme('dark');});
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  const bubble=await own.locator('.message-text').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:bubble.x+bubble.width/2,y:bubble.y+bubble.height/2}]});
+  await messageActions.getByRole('menuitem',{name:'Ջնջել հաղորդագրությունը'}).waitFor();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await messageActions.getByRole('menuitem',{name:'Ջնջել հաղորդագրությունը'}).click();
+  assert.equal(await messageActions.getAttribute('role'),'group');
+  assert.equal(await page.locator('dialog[open], [aria-modal=true]').count(),0);
+  const popover=await messageActions.boundingBox();
+  const history=await page.locator('.messages').boundingBox();
+  assert(popover.x>=history.x&&popover.x+popover.width<=history.x+history.width&&popover.y>=history.y&&popover.y+popover.height<=history.y+history.height);
+  await screenshot('anchored-message-delete');
+  await input.click();
+  await messageActions.waitFor({state:'hidden'});
+  assert.equal(await input.inputValue(),'Keep this draft');
+  assert.equal(await own.count(),1);
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await trigger.click();
+  await messageActions.getByRole('menuitem',{name:'Պատճենել հաղորդագրությունը'}).click();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'First direct message');
+  await cdp.detach();
+  await trigger.click();
+  await messageActions.getByRole('menuitem',{name:'Խմբագրել հաղորդագրությունը'}).click();
+  await service('block','99',true);
+  await page.locator('.message-input textarea:disabled').waitFor();
+  await editPreview.getByRole('button',{name:'Չեղարկել'}).click();
+  assert(await page.locator('.messages').evaluate(node=>node===document.activeElement));
+  assert.equal(await input.inputValue(),'Keep this draft');
+  await trigger.click();
+  assert.deepEqual(await messageActions.getByRole('menuitem').allTextContents(),['Պատճենել հաղորդագրությունը','Ջնջել հաղորդագրությունը']);
   assert.deepEqual(errors,[]);
-  console.log('Messenger UI checks passed: contacts, group creation, owner/member menus, message sending, drafts, inline search, emoji insertion, image removal, themes, contrast and mobile navigation.');
+  console.log('Messenger UI checks passed: contacts, group controls, sending, drafts, search, emoji, images, themes, keyboard editing, touch menu, and non-modal deletion.');
 }finally{await browser.close();}
