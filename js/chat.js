@@ -290,9 +290,9 @@ start(async()=>{
     ]:[]:[
       ['trash',"chat.deleteConversation",()=>deleteConversation(room),false,true],
       ['block',room.blocked?'chat.unblock':'chat.block',async()=>{await chat.block(peer.id,!room.blocked);schedule(0);},!peer],
-      ['person',"chat.viewProfile",()=>{location.href=`user.html?id=${encodeURIComponent(peer.id)}`;},!peer],
-      ['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',async()=>{await chat.mute(room.id,!room.muted);schedule(0);}]
+      ['person',"chat.viewProfile",()=>{location.href=`user.html?id=${encodeURIComponent(peer.id)}`;},!peer]
     ];
+    if(!room.contactId)actions.push(['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',async()=>{await chat.mute(room.id,!room.muted);schedule(0);}]);
     menuButton.hidden=!actions.length;menuButton.disabled=!actions.length;if(!actions.length)closeMenu();
     for(const [symbol,label,action,disabled,danger]of actions){const b=document.createElement('button');b.type='button';b.className=`chat-dropdown-item${danger?' danger':''}`;b.innerHTML=icon(symbol);const actionLabel=document.createElement('span');bindText(actionLabel,label);b.append(actionLabel);b.disabled=!!disabled;b.dataset.menuAction=symbol;b.setAttribute('role','menuitem');b.onclick=async()=>{if(await pending(b,area,action))closeMenu();};dropdown.append(b);if(!dropdown.hidden&&focused===symbol)b.focus();}
   }
