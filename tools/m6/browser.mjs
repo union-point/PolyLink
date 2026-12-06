@@ -8,27 +8,41 @@ async function mutateMessage(sender,recipients,room,original,label){
   for(const page of [sender,...recipients]){
     await page.goto(url);await page.locator(message).waitFor();
   }
-  for(const page of recipients)assert.equal(await page.locator(`${message} [data-message-action]`).count(),0);
-
-  const draft=sender.locator('.message-input input');await draft.fill(`${label} draft`);
-  const dialog=sender.locator('.edit-message-dialog');
-  await sender.locator(`${message} [data-message-action=edit]`).click();
-  await dialog.locator('textarea').fill(`  ${label} revised text  `);
-  await dialog.locator('[type=submit]').click();await dialog.waitFor({state:'hidden'});
-  assert.equal(await draft.inputValue(),`${label} draft`);
-  for(const page of [sender,...recipients]){
-    await page.locator(message).getByText(`${label} revised text`,{exact:true}).waitFor();
-    await page.locator(`${message} [data-i18n="chat.edited"]`).waitFor();
+  for(const page of recipients){
+    await page.locator(`${message} [data-message-menu]`).click();
+    assert.deepEqual(await page.locator('#message-actions [role=menuitem]').allTextContents(),['Պատճենել հաղորդագրությունը']);
+    await page.keyboard.press('Escape');
   }
 
-  await sender.locator(`${message} [data-message-action=delete]`).click();
-  await sender.locator('[data-confirm-no],#confirm-no').click();
+  const draft=sender.locator('.message-input textarea');await draft.fill(`${label} draft`);
+  const trigger=sender.locator(`${message} [data-message-menu]`),preview=sender.locator('.editing-preview');
+  const openEdit=()=>sender.getByRole('menuitem',{name:'Խմբագրել հաղորդագրությունը'}).click();
+  await sender.locator(`${message} .message-text`).click({button:'right'});
+  await openEdit();await preview.waitFor();
+  assert.equal(await draft.inputValue(),`${label} original`);
+  assert.equal(await preview.locator('.editing-original').innerText(),`${label} original`);
+  await draft.fill('Discard this edit');
+  await preview.getByRole('button',{name:'Չեղարկել'}).click();
+  assert.equal(await draft.inputValue(),`${label} draft`);
+  await trigger.click();await openEdit();
+  await draft.fill(`  ${label} revised text\nsecond line  `);
+  await sender.getByRole('button',{name:'Պահպանել',exact:true}).click();
+  await preview.waitFor({state:'hidden'});
+  assert.equal(await draft.inputValue(),`${label} draft`);
+  for(const page of [sender,...recipients]){
+    await page.locator(`${message} [data-i18n="chat.edited"]`).waitFor();
+    assert.equal(await page.locator(`${message} [data-i18n-content]`).textContent(),`${label} revised text\nsecond line`);
+  }
+
+  const openDelete=async()=>{await trigger.click();await sender.getByRole('menuitem',{name:'Ջնջել հաղորդագրությունը'}).click();};
+  const confirm=sender.locator('#message-actions[role=group]');
+  await openDelete();await confirm.getByRole('button',{name:'Չեղարկել'}).click();
   assert.equal(await sender.locator(message).count(),1);
-  await sender.locator(`${message} [data-message-action=delete]`).click();
-  await sender.locator('[data-confirm-yes],#confirm-yes').click();
+  await openDelete();assert.equal(await sender.locator('dialog[open], [aria-modal=true]').count(),0);
+  await confirm.getByRole('button',{name:'Ջնջել',exact:true}).click();
   for(const page of [sender,...recipients])await page.locator(message).waitFor({state:'detached'});
   for(const page of recipients){
-    await page.reload();await page.locator('.message-input input:not(:disabled)').waitFor();
+    await page.reload();await page.locator('.message-input textarea:not(:disabled)').waitFor();
     assert(!(await chat(page,'messages',room)).some(item=>item.id===original.id));
   }
   await draft.fill('');
@@ -50,7 +64,7 @@ try{
   await dialog.locator('.people-list button.person-row').filter({hasText:'M6 User2'}).first().click();assert.equal(await dialog.locator('input:not([type=search])').inputValue(),'M6 offline study');
   await dialog.locator('[data-create]').click();await dialog.waitFor({state:'hidden'});
   await a.p.waitForFunction(()=>new URLSearchParams(location.search).has('room'));const room=new URL(a.p.url()).searchParams.get('room');
-  await chat(a.p,'send',room,{text:'M6 secret before addition'});await a.p.locator('.message-input input').fill('M6 draft survives membership changes');
+  await chat(a.p,'send',room,{text:'M6 secret before addition'});await a.p.locator('.message-input textarea').fill('M6 draft survives membership changes');
   await a.p.locator('.contact-info').click();
   await dialog.locator('input[type=search]').fill('M6 User4');await dialog.locator('.people-list button.person-row').filter({hasText:'M6 User4'}).first().click();await dialog.getByRole('status').filter({hasText:'գաղտնագրված հաշվի կարգավորումը'}).waitFor();assert.equal((await chat(a.p,'participants',room)).participants.length,2);
   await dialog.locator('input[type=search]').fill('M6 User3');await dialog.locator('.people-list button.person-row').filter({hasText:'M6 User3'}).first().click();await waitForAsync(a.p,async room=>{const {chat}=await import('/js/services/index.js');return (await chat.participants(room)).participants.length===3;},room);
@@ -58,7 +72,7 @@ try{
   await waitForAsync(a.p,async room=>{const {chat}=await import('/js/services/index.js');return (await chat.participants(room)).name==='M6 renamed group';},room);
   await a.p.waitForFunction(()=>[...document.querySelectorAll('.group-dialog button')].some(button=>button.textContent==='Փակել'&&!button.disabled));
   if(process.env.M6_SCREENSHOT)await a.p.screenshot({path:process.env.M6_SCREENSHOT});
-  await dialog.locator('.dialog-footer').getByRole('button',{name:'Փակել',exact:true}).click();assert.equal(await a.p.locator('.message-input input').inputValue(),'M6 draft survives membership changes');
+  await dialog.locator('.dialog-footer').getByRole('button',{name:'Փակել',exact:true}).click();assert.equal(await a.p.locator('.message-input textarea').inputValue(),'M6 draft survives membership changes');
   const b=await context(2),c=await context(3);assert.equal((await chat(b.p,'messages',room)).length,1);assert.equal((await chat(c.p,'messages',room)).length,0);
   const directMessage=await chat(a.p,'sendDirect',bu,{text:'M6 direct original'});
   await mutateMessage(a.p,[b.p],directMessage.roomId,directMessage,'M6 direct');

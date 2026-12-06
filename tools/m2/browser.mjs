@@ -40,7 +40,7 @@ try{
   const button=a.p.locator(`[data-user-id="${b.user.id}"] .btn-connect`);
   const draftKey=`contact:${b.user.id}`;
   const temporary=a.p.locator(`[data-room-id="${draftKey}"]`);
-  const input=a.p.locator('.message-input input');
+  const input=a.p.locator('.message-input textarea');
   await button.click();await temporary.waitFor();
   await input.fill(canary);
   await waitForAsync(a.p,async({draftKey,text})=>{
@@ -48,7 +48,7 @@ try{
     return (await chat.loadDraft(draftKey))===text;
   },{draftKey,text:canary});
   await a.p.goto(origin+'/search.html');await button.click();await temporary.waitFor();
-  await a.p.waitForFunction(text=>document.querySelector('.message-input input').value===text,canary);
+  await a.p.waitForFunction(text=>document.querySelector('.message-input textarea').value===text,canary);
   assert.equal((await chat(a.p,'directContact',[b.user.id])).roomId,null);
   let lostFirst=false;
   const firstEndpoint=api+`/chat/direct/${b.user.id}/messages`;
@@ -63,10 +63,10 @@ try{
   assert(lostFirst);
   await a.p.goto(origin+'/search.html');await button.click();
   await a.p.waitForURL('**/message.html?room=*');
-  await a.p.waitForFunction(text=>document.querySelector('.message-input input').value===text,canary);
+  await a.p.waitForFunction(text=>document.querySelector('.message-input textarea').value===text,canary);
   const room=new URL(a.p.url()).searchParams.get('room');
   await a.p.locator('.send-icon').click();
-  await a.p.waitForFunction(()=>document.querySelector('.message-input input').value==='');
+  await a.p.waitForFunction(()=>document.querySelector('.message-input textarea').value==='');
   await a.p.locator('.messages').getByText(canary,{exact:false}).first().waitFor();
   assert.equal(await chat(a.p,'loadDraft',[draftKey]),'');
   assert.equal((await chat(a.p,'messages',[room])).length,1);

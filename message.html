@@ -68,33 +68,26 @@
 </div>
 </div>
 <div class="messages" role="region" aria-label="Հաղորդագրություններ" data-i18n-aria-label="chat.messages" tabindex="0"></div>
+<p data-status role="status"></p>
+<div class="composer">
+<div class="editing-preview" hidden>
+<div class="editing-preview-text">
+<strong id="editing-message-label" data-i18n="chat.editingMessage">Հաղորդագրության խմբագրում</strong>
+<span class="editing-original"></span>
+</div>
+<button class="icon-button" type="button" data-cancel-edit></button>
+</div>
 <div class="message-input">
 <button class="input-icon emoji-btn" type="button">😊</button>
-<input placeholder="Գրել հաղորդագրություն..." data-i18n-placeholder="chat.writeMessage" type="text"/>
+<textarea rows="1" placeholder="Գրել հաղորդագրություն..." data-i18n-placeholder="chat.writeMessage"></textarea>
 <button class="input-icon attachment-btn" type="button">📎</button>
 <button class="input-icon send-icon" type="button">➤</button>
+</div>
+<p class="composer-status" data-status role="status"></p>
 </div>
 </div>
 </div>
 </main>
-<dialog class="edit-message-dialog" aria-labelledby="edit-message-title">
-<form>
-<div class="dialog-header">
-<div class="dialog-heading"><h2 id="edit-message-title" data-i18n="chat.editMessage">Խմբագրել հաղորդագրությունը</h2></div>
-</div>
-<div class="dialog-body">
-<label class="dialog-field">
-<span data-i18n="chat.message">Հաղորդագրություն</span>
-<textarea name="text" rows="4" maxlength="5000" autofocus></textarea>
-</label>
-<p class="dialog-status" role="status" data-status></p>
-</div>
-<div class="dialog-footer">
-<button class="dialog-button" type="button" data-cancel-edit data-i18n="common.cancel">Չեղարկել</button>
-<button class="dialog-button primary" type="submit" data-i18n="common.save">Պահպանել</button>
-</div>
-</form>
-</dialog>
 <script src="./js/chat.js" type="module"></script>
 </body>
 </html>

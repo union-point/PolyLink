@@ -151,8 +151,11 @@ export default {
   "chat.groupNameRequired": "Մուտքագրեք խմբի անունը։",
   "chat.messageDeleted": "Հաղորդագրությունը ջնջված է",
   "chat.edited": "Խմբագրված",
+  "chat.messageActions": "Հաղորդագրության գործողություններ",
+  "chat.editingMessage": "Հաղորդագրության խմբագրում",
   "chat.editMessage": "Խմբագրել հաղորդագրությունը",
   "chat.deleteMessage": "Ջնջել հաղորդագրությունը",
-  "chat.confirmDeleteMessage": "Ջնջե՞լ այս հաղորդագրությունը զրույցի բոլոր մասնակիցների համար։",
+  "chat.delete": "Ջնջել",
+  "chat.confirmDeleteMessage": "Ջնջե՞լ հաղորդագրությունը բոլորի համար։",
   "chat.deletedAccount": "Ջնջված հաշիվ"
 };

@@ -51,7 +51,7 @@ try{
     await waitForAsync(b.p,async room=>{const {chat}=await import('/js/services/index.js');return (await chat.list()).find(r=>r.id===room)?.lastReadSequence==='126';},room);
     await b.p.locator('button[aria-controls=chat-search]').click();await b.p.locator('#chat-search').fill('M5 history 000');await b.p.waitForFunction(()=>document.querySelectorAll('.message').length===1);
     await b.p.locator('button[aria-controls=chat-search]').click();
-    const input=b.p.locator('.message-input input');await input.fill('M5 compose survives a polling failure');
+    const input=b.p.locator('.message-input textarea');await input.fill('M5 compose survives a polling failure');
     await b.ctx.route(api+'/chat/rooms*',route=>route.abort('failed'));await b.p.evaluate(()=>dispatchEvent(new Event('online')));await b.p.waitForFunction(()=>Boolean(document.querySelector('[data-poll-status]').textContent));assert.equal(await input.inputValue(),'M5 compose survives a polling failure');assert.equal(await b.p.locator('.message').count(),126);
     await b.ctx.unroute(api+'/chat/rooms*');await b.p.evaluate(()=>dispatchEvent(new Event('online')));await b.p.waitForFunction(()=>!document.querySelector('[data-poll-status]').textContent);assert.equal(await input.inputValue(),'M5 compose survives a polling failure');await input.fill('');
     let lostUpload=false,lostSend=false;
@@ -74,7 +74,7 @@ try{
     await chat(b.p,'mute',room,true);assert((await chat(b.p,'list')).find(r=>r.id===room).muted);
     await chat(b.p,'block',au.id,true);await assert.rejects(chat(a.p,'send',room,{text:'M5 blocked direct send'}));
     const group=(await chat(a.p,'list')).find(r=>r.isGroup);assert(group);await chat(a.p,'send',group.id,{text:'M5 group ignores direct blocks'});assert((await chat(b.p,'messages',group.id)).some(m=>m.text==='M5 group ignores direct blocks'));
-    await b.p.goto(origin+'/message.html?room='+group.id);await b.p.locator('.messages').getByText('M5 group ignores direct blocks',{exact:false}).first().waitFor();assert(await b.p.locator('.message-input input').isEnabled());
+    await b.p.goto(origin+'/message.html?room='+group.id);await b.p.locator('.messages').getByText('M5 group ignores direct blocks',{exact:false}).first().waitFor();assert(await b.p.locator('.message-input textarea').isEnabled());
     await chat(b.p,'block',au.id,false);await b.p.goto(origin+'/message.html?room='+room);await b.p.locator('.message').last().waitFor();await b.p.locator('.menu-btn').click();await b.p.locator('.chat-dropdown-item').filter({hasText:'Ջնջել նամակագրությունը'}).click();await b.p.locator('[data-confirm-yes]').click();
     await waitForAsync(b.p,async room=>{const {chat}=await import('/js/services/index.js');return !(await chat.list()).some(r=>r.id===room);},room);assert.equal(await downloadCode(b.p,attachment.id),'NOT_FOUND');assert.equal(await downloadCode(a.p,attachment.id),'allowed');
     await chat(a.p,'send',room,{text:'M5 incoming reopens a hidden conversation'});await b.p.locator(`.chat-item[data-room-id="${room}"]`).waitFor({timeout:15000});await b.p.locator(`.chat-item[data-room-id="${room}"]`).click();await b.p.locator('.messages').getByText('M5 incoming reopens a hidden conversation',{exact:false}).first().waitFor();assert.equal(await b.p.locator('.message').count(),1);assert.equal(await downloadCode(b.p,attachment.id),'NOT_FOUND');

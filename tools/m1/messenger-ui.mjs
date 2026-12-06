@@ -71,7 +71,7 @@ try{
   await input.fill('media:Keep this draft');
   await page.goto(origin+'/search.html');
   await page.goBack();await temporary.waitFor();
-  await page.waitForFunction(()=>document.querySelector('.message-input input').value==='media:Keep this draft');
+  await page.waitForFunction(()=>document.querySelector('.message-input textarea').value==='media:Keep this draft');
   assert.equal((await service('directContact','99')).roomId,null);
   await openContact();
   assert.equal(await input.inputValue(),'media:Keep this draft');
