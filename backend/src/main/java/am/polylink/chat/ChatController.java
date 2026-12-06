@@ -142,6 +142,33 @@ public class ChatController {
         return chat.send(user(request), ChatDtos.uuid(roomId), input);
     }
 
+    @GetMapping("/chat/rooms/{roomId}/messages/changes")
+    public Map<String, Object> messageChanges(
+            @PathVariable String roomId,
+            @RequestParam String after,
+            @RequestParam(defaultValue = "50") int limit,
+            HttpServletRequest request) {
+        return chat.messageChanges(user(request), ChatDtos.uuid(roomId), after, limit);
+    }
+
+    @PatchMapping("/chat/rooms/{roomId}/messages/{messageId}")
+    public Map<String, Object> editMessage(
+            @PathVariable String roomId,
+            @PathVariable String messageId,
+            @RequestBody ChatDtos.Edit input,
+            HttpServletRequest request) {
+        return chat.editMessage(
+                user(request), ChatDtos.uuid(roomId), ChatDtos.uuid(messageId), input);
+    }
+
+    @DeleteMapping("/chat/rooms/{roomId}/messages/{messageId}")
+    public Map<String, Object> deleteMessage(
+            @PathVariable String roomId,
+            @PathVariable String messageId,
+            HttpServletRequest request) {
+        return chat.deleteMessage(user(request), ChatDtos.uuid(roomId), ChatDtos.uuid(messageId));
+    }
+
     @PutMapping("/chat/rooms/{roomId}/read")
     public Map<String, Object> read(
             @PathVariable String roomId,

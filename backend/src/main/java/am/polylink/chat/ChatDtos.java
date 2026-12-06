@@ -91,6 +91,14 @@ public final class ChatDtos {
         }
     }
 
+    public record Edit(String expectedRevision, Packet packet) {
+        public Edit {
+            counter(expectedRevision);
+            if (packet == null) throw AuthFailure.invalid();
+            packet.validate();
+        }
+    }
+
     public record GroupPrepare(String roomId, List<String> userIds) {
         public GroupPrepare {
             uuid(roomId);

@@ -488,6 +488,66 @@ public class ChatService {
                 });
     }
 
+    private Map<String, Object> ownMessage(int caller, UUID room, UUID messageId) {
+        var items = messages(caller, room, "m.MessageId=? AND m.SenderId=?", messageId, caller);
+        if (items.isEmpty()) throw missing();
+        return items.getFirst();
+    }
+
+    private long nextMessageRevision(UUID room, Map<String, Object> row) {
+        long revision = Math.incrementExact(((Number) row.get("MessageRevision")).longValue());
+        db.update("UPDATE messaging.Rooms SET MessageRevision=? WHERE RoomId=?", revision, room);
+        return revision;
+    }
+
+    public Map<String, Object> editMessage(int caller, UUID room, UUID messageId, Edit input) {
+        return transaction(
+                () -> {
+                    var row = locked(caller, room);
+                    var message = ownMessage(caller, room, messageId);
+                    if (Boolean.TRUE.equals(message.get("deleted"))) throw missing();
+                    sendable(room, row);
+                    var previous = (Packet) message.get("packet");
+                    if (previous.equals(input.packet())) return message;
+                    if (!message.get("revision").equals(input.expectedRevision()))
+                        throw conflict("REVISION_CONFLICT");
+                    if (previous.nonce().equals(input.packet().nonce()))
+                        throw AuthFailure.invalid();
+                    db.update(
+                            "UPDATE messaging.Messages SET Ciphertext=?,Revision=? WHERE RoomId=? AND MessageId=?",
+                            json.writeValueAsBytes(input.packet()),
+                            nextMessageRevision(room, row),
+                            room,
+                            messageId);
+                    return ownMessage(caller, room, messageId);
+                });
+    }
+
+    public Map<String, Object> deleteMessage(int caller, UUID room, UUID messageId) {
+        return transaction(
+                () -> {
+                    var row = locked(caller, room);
+                    var message = ownMessage(caller, room, messageId);
+                    if (Boolean.TRUE.equals(message.get("removed"))) return message;
+                    long sequence = counter(message.get("sequence").toString());
+                    db.update(
+                            "UPDATE messaging.Messages SET Ciphertext=NULL,DeletedAt=?,Removed=1,Revision=? WHERE RoomId=? AND MessageId=?",
+                            now(),
+                            nextMessageRevision(room, row),
+                            room,
+                            messageId);
+                    db.update(
+                            "DELETE b FROM messaging.AttachmentBodies b JOIN messaging.Attachments a ON a.AttachmentId=b.AttachmentId WHERE a.RoomId=? AND a.Sequence=?",
+                            room,
+                            sequence);
+                    db.update(
+                            "DELETE auth.ActivityNotifications WHERE Kind='DIRECT_MESSAGE' AND RoomId=? AND Sequence=?",
+                            room,
+                            sequence);
+                    return ownMessage(caller, room, messageId);
+                });
+    }
+
     List<Map<String, Object>> messages(int caller, UUID room, String condition, Object... args) {
         var params = new ArrayList<Object>(List.of(caller, room));
         params.addAll(Arrays.asList(args));
@@ -511,6 +571,8 @@ public class ChatService {
                             result.put("membershipVersion", m.get("MembershipVersion").toString());
                             result.put("createdAt", m.get("SentAt").toString());
                             result.put("deleted", m.get("DeletedAt") != null);
+                            result.put("removed", m.get("Removed"));
+                            result.put("revision", m.get("Revision").toString());
                             result.put(
                                     "attachmentId",
                                     m.get("AttachmentId") == null
@@ -548,13 +610,13 @@ public class ChatService {
                 before != null ? counter(before) : after != null ? counter(after) : Long.MAX_VALUE;
         return transaction(
                 () -> {
-                    locked(caller, room);
+                    var row = locked(caller, room);
                     var items =
                             new ArrayList<>(
                                     messages(
                                             caller,
                                             room,
-                                            "m.Sequence"
+                                            "m.Removed=0 AND m.Sequence"
                                                     + (after != null ? ">" : "<")
                                                     + "? ORDER BY m.Sequence "
                                                     + (after != null ? "ASC" : "DESC")
@@ -567,6 +629,7 @@ public class ChatService {
                     var result = new LinkedHashMap<String, Object>();
                     result.put("items", items);
                     result.put("hasMore", more);
+                    result.put("messageRevision", row.get("MessageRevision").toString());
                     result.put(
                             "nextBefore",
                             items.isEmpty() ? null : items.getFirst().get("sequence"));
@@ -576,6 +639,34 @@ public class ChatService {
                                     ? (after == null ? "0" : after)
                                     : items.getLast().get("sequence"));
                     return result;
+                });
+    }
+
+    public Map<String, Object> messageChanges(int caller, UUID room, String after, int limit) {
+        if (limit < 1 || limit > 100) throw AuthFailure.invalid();
+        long cursor = counter(after);
+        return transaction(
+                () -> {
+                    var row = locked(caller, room);
+                    if (cursor > ((Number) row.get("MessageRevision")).longValue())
+                        throw AuthFailure.invalid();
+                    var items =
+                            new ArrayList<>(
+                                    messages(
+                                            caller,
+                                            room,
+                                            "m.Revision>? ORDER BY m.Revision OFFSET 0 ROWS FETCH NEXT ? ROWS ONLY",
+                                            cursor,
+                                            limit + 1));
+                    boolean more = items.size() > limit;
+                    if (more) items.removeLast();
+                    return Map.of(
+                            "items", items,
+                            "hasMore", more,
+                            "nextRevision",
+                                    more
+                                            ? items.getLast().get("revision")
+                                            : row.get("MessageRevision").toString());
                 });
     }
 
@@ -654,7 +745,7 @@ public class ChatService {
                 "unreadCount",
                 ""
                         + db.queryForObject(
-                                "SELECT COUNT_BIG(*) FROM messaging.Messages WHERE RoomId=? AND SenderId<>? AND Sequence>? AND Sequence>? AND Sequence>=?",
+                                "SELECT COUNT_BIG(*) FROM messaging.Messages WHERE RoomId=? AND SenderId<>? AND Removed=0 AND Sequence>? AND Sequence>? AND Sequence>=?",
                                 Long.class,
                                 room,
                                 caller,
@@ -664,13 +755,13 @@ public class ChatService {
         result.put("historyCutoff", p.get("HistoryCutoff").toString());
         result.put("lastReadSequence", p.get("LastReadSequence").toString());
         result.put("lastSequence", row.get("LastSequence").toString());
+        result.put("messageRevision", row.get("MessageRevision").toString());
         result.put("keySnapshot", snap);
         var last =
                 messages(
                         caller,
                         room,
-                        "m.Sequence=(SELECT MAX(Sequence) FROM messaging.Messages WHERE RoomId=?)",
-                        room);
+                        "m.Removed=0 ORDER BY m.Sequence DESC OFFSET 0 ROWS FETCH NEXT 1 ROW ONLY");
         result.put("lastMessage", last.isEmpty() ? null : last.getFirst());
         return result;
     }

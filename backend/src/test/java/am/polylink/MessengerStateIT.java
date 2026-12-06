@@ -9,6 +9,8 @@ import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -66,6 +68,123 @@ class MessengerStateIT {
 
     JsonNode list(IdentityIT.Enrolled a) throws Exception {
         return a.browser().json(a.browser().get("/chat/rooms")).path("items");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void onlySendersCanEditOrRemoveMessagesForEveryone(boolean group) throws Exception {
+        var sender = fixture.configured();
+        var peer = fixture.configured();
+        var third = fixture.configured();
+        String room;
+        if (group) {
+            UUID id = UUID.randomUUID();
+            db.update(
+                    "INSERT messaging.Rooms(RoomId,IsGroup,Closed,MembershipVersion,LastSequence,CreatedAt) VALUES (?,1,0,1,0,?)",
+                    id,
+                    OffsetDateTime.now());
+            for (var member : List.of(sender, peer, third))
+                db.update("INSERT messaging.Participants VALUES (?,?,1,0,0,0,0)", id, member.id());
+            room = id.toString();
+        } else room = fixture.existingEmptyDirect(sender, peer);
+
+        String messages = "/chat/rooms/" + room + "/messages";
+        var snapshot = fixture.activate(sender, room);
+        var opening =
+                sender.browser().json(sender.browser().post(messages, fixture.packet(snapshot)));
+        String attachment = UUID.randomUUID().toString();
+        assertThat(
+                        binary(
+                                        sender,
+                                        "/chat/rooms/" + room + "/attachments",
+                                        attachment,
+                                        new byte[18])
+                                .statusCode())
+                .isEqualTo(201);
+        var original = fixture.packet(snapshot);
+        original.put("attachmentId", attachment);
+        var sent = sender.browser().json(sender.browser().post(messages, original));
+        String id = sent.path("id").asText(), path = messages + "/" + id;
+        String download = "/chat/attachments/" + attachment;
+        assertThat(sent.path("revision").asText()).isEqualTo("0");
+
+        byte[] nonce = new byte[24];
+        nonce[0] = 1;
+        var packet =
+                Map.of(
+                        "scheme",
+                        "PLK1",
+                        "nonce",
+                        am.polylink.auth.Secrets.encode(nonce),
+                        "ciphertext",
+                        am.polylink.auth.Secrets.encode(new byte[18]));
+        var edit = Map.of("expectedRevision", "0", "packet", packet);
+        assertThat(peer.browser().call("PATCH", path, edit).statusCode()).isEqualTo(404);
+        assertThat(peer.browser().call("DELETE", path, null).statusCode()).isEqualTo(404);
+        if (!group)
+            assertThat(third.browser().call("DELETE", path, null).statusCode()).isEqualTo(404);
+
+        var editedResponse = sender.browser().call("PATCH", path, edit);
+        assertThat(editedResponse.statusCode()).isEqualTo(200);
+        var edited = sender.browser().json(editedResponse);
+        for (String field : List.of("id", "sequence", "createdAt", "keyVersion", "attachmentId"))
+            assertThat(edited.path(field)).isEqualTo(sent.path(field));
+        assertThat(edited.path("revision").asText()).isEqualTo("1");
+        assertThat(sender.browser().call("PATCH", path, edit).body())
+                .isEqualTo(editedResponse.body());
+        assertThat(
+                        sender.browser()
+                                .call(
+                                        "PATCH",
+                                        path,
+                                        Map.of(
+                                                "expectedRevision",
+                                                "0",
+                                                "packet",
+                                                original.get("packet")))
+                                .statusCode())
+                .isEqualTo(409);
+
+        var recipients = group ? List.of(peer, third) : List.of(peer);
+        for (var recipient : recipients) {
+            var changes =
+                    recipient
+                            .browser()
+                            .json(recipient.browser().get(messages + "/changes?after=0"));
+            assertThat(changes.path("nextRevision").asText()).isEqualTo("1");
+            assertThat(changes.path("items").get(0)).isEqualTo(edited);
+            assertThat(binary(recipient, download, null, null).statusCode()).isEqualTo(200);
+        }
+
+        var removed = sender.browser().call("DELETE", path, null);
+        assertThat(removed.statusCode()).isEqualTo(200);
+        assertThat(sender.browser().call("DELETE", path, null).body()).isEqualTo(removed.body());
+        assertThat(sender.browser().call("PATCH", path, edit).statusCode()).isEqualTo(404);
+        assertThat(sender.browser().post(messages, original).body()).isEqualTo(removed.body());
+        assertThat(
+                        db.queryForObject(
+                                "SELECT COUNT(*) FROM messaging.AttachmentBodies WHERE AttachmentId=?",
+                                Integer.class,
+                                UUID.fromString(attachment)))
+                .isZero();
+        for (var recipient : recipients) {
+            var changes =
+                    recipient
+                            .browser()
+                            .json(recipient.browser().get(messages + "/changes?after=1"));
+            var tombstone = changes.path("items").get(0);
+            assertThat(changes.path("nextRevision").asText()).isEqualTo("2");
+            assertThat(tombstone.path("id").asText()).isEqualTo(id);
+            assertThat(tombstone.path("removed").asBoolean()).isTrue();
+            assertThat(tombstone.path("packet").isNull()).isTrue();
+            var history = recipient.browser().json(recipient.browser().get(messages));
+            assertThat(history.path("items").size()).isEqualTo(1);
+            assertThat(history.path("items").get(0)).isEqualTo(opening);
+            var summary = list(recipient).get(0);
+            assertThat(summary.path("lastMessage")).isEqualTo(opening);
+            assertThat(summary.path("unreadCount").asText()).isEqualTo("1");
+            assertThat(binary(recipient, download, null, null).statusCode()).isEqualTo(404);
+        }
     }
 
     @Test
