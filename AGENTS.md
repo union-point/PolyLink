@@ -33,3 +33,19 @@ Rules for message body:
 - Cover all steps needed to set up and run the project except database setup. Keep the common workflow simple; include OS-specific steps only where necessary and avoid duplicate instructions or unnecessary clutter.
 - Treat `db/` as local to the specific machine. Do not include its setup in the shared README or commit machine-specific database contents/configuration as shared project infrastructure.
 
+---
+
+## 3. Frontend Architecture
+
+- Build the frontend with plain HTML, CSS, and JavaScript. Reuse the project's existing styles, JavaScript modules, and page patterns.
+- Use the existing Axios client for HTTP requests and LibSodium for cryptographic operations. Reuse the project's existing request and cryptography helpers.
+- Do not introduce UI frameworks, component libraries, frontend build tooling, or new dependencies without explicit approval. Keep React, Next.js, Vue, and shadcn/ui out of frontend changes.
+
+## 4. Codex Plugins and Skills
+
+- Use UI Consistency to find and follow existing page patterns and to review UI changes.
+- Use Context7 to check the APIs of dependencies already in the project, including Axios and LibSodium, against the versions the project uses.
+- Use Browser to verify rendered frontend changes and affected user flows in a local preview when available.
+- Use Build Web Apps' Frontend App Builder for new UI or requested redesigns and Frontend Testing Debugging for browser testing and diagnosis. Apply both within the frontend architecture above. Skip the React, shadcn, Stripe, and Supabase skills for this repository.
+- Use Website Builder by TryHand for design ideas or draft copy when relevant. Adapt its output to the existing frontend. Do not use it to publish or move the site to a hosted builder without explicit approval.
+- Project settings live in `.codex/config.toml`. Remotely installed plugins depend on account or workspace availability. Follow these repository rules whenever those plugins are available.
