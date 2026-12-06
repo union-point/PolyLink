@@ -285,6 +285,13 @@ start(async()=>{
     renderList();schedule(0);
     await saveDraft(room,'').catch(()=>draftFailed(room));
   }
+  async function toggleNotifications(room){
+    const {muted}=await chat.mute(room.id,!room.muted);
+    const listed=rooms.find(item=>item.id===room.id);
+    if(listed)listed.muted=muted;
+    if(selected?.id===room.id){selected.muted=muted;renderMenu();}
+    schedule(0);
+  }
   function renderMenu(){
     const focused=document.activeElement?.dataset.menuAction;dropdown.replaceChildren();if(!selected){menuButton.hidden=true;closeMenu();return;}const room=selected,peer=room.participants?.find(p=>p.id!==user.id);
     const actions=room.contactId?[
@@ -296,9 +303,21 @@ start(async()=>{
       ['block',room.blocked?'chat.unblock':'chat.block',async()=>{await chat.block(peer.id,!room.blocked);schedule(0);},!peer],
       ['person',"chat.viewProfile",()=>{location.href=`user.html?id=${encodeURIComponent(peer.id)}`;},!peer]
     ];
-    if(!room.contactId)actions.push(['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',async()=>{await chat.mute(room.id,!room.muted);schedule(0);}]);
+    if(!room.contactId)actions.push(['bell',room.muted?'chat.enableNotifications':'chat.disableNotifications',()=>toggleNotifications(room)]);
     menuButton.hidden=!actions.length;menuButton.disabled=!actions.length;if(!actions.length)closeMenu();
-    for(const [symbol,label,action,disabled,danger]of actions){const b=document.createElement('button');b.type='button';b.className=`chat-dropdown-item${danger?' danger':''}`;b.innerHTML=icon(symbol);const actionLabel=document.createElement('span');bindText(actionLabel,label);b.append(actionLabel);b.disabled=!!disabled;b.dataset.menuAction=symbol;b.setAttribute('role','menuitem');b.onclick=async()=>{if(await pending(b,area,action)&&selected?.id===room.id)closeMenu();};dropdown.append(b);if(!dropdown.hidden&&focused===symbol)b.focus();}
+    for(const [symbol,label,action,disabled,danger]of actions){
+      const b=document.createElement('button');b.type='button';b.className=`chat-dropdown-item${danger?' danger':''}`;b.innerHTML=icon(symbol);
+      const actionLabel=document.createElement('span');bindText(actionLabel,label);b.append(actionLabel);
+      b.disabled=!!disabled;b.dataset.menuAction=symbol;b.setAttribute('role','menuitem');
+      b.onclick=async()=>{
+        if(!await pending(b,area,action)||selected?.id!==room.id||dropdown.hidden)return;
+        const active=document.activeElement;
+        closeMenu();
+        if(active===document.body||dropdown.contains(active))menuButton.focus({preventScroll:true});
+      };
+      dropdown.append(b);
+      if(!dropdown.hidden&&focused===symbol)b.focus();
+    }
   }
   menuButton.onclick=()=>{dropdown.hidden=!dropdown.hidden;menuButton.setAttribute('aria-expanded',String(!dropdown.hidden));if(!dropdown.hidden){closePicker();dropdown.querySelector('button:not(:disabled)')?.focus();}};
   dropdown.onkeydown=event=>{if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const items=[...dropdown.querySelectorAll('button:not(:disabled)')],index=items.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;items[next]?.focus();}};

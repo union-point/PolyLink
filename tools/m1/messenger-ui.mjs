@@ -50,9 +50,12 @@ try{
   await menuButton.click();
   await conversationMenu.getByRole('menuitem',{name:'Անջատել ծանուցումները'}).click();
   await conversationMenu.waitFor({state:'hidden'});
-  assert.equal((await service('list')).find(room=>room.id===roomId).muted,true);
+  assert(await menuButton.evaluate(node=>node===document.activeElement));
   await menuButton.click();
-  await conversationMenu.getByRole('menuitem',{name:'Միացնել ծանուցումները'}).click();
+  const unmute=conversationMenu.getByRole('menuitem',{name:'Միացնել ծանուցումները'});
+  assert(await unmute.isVisible());
+  assert.equal((await service('list')).find(room=>room.id===roomId).muted,true);
+  await unmute.click();
   await conversationMenu.waitFor({state:'hidden'});
   assert.equal((await service('list')).find(room=>room.id===roomId).muted,false);
   await service('transferOwner',roomId,'6');
