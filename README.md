@@ -44,7 +44,7 @@ make migrate-inventory
 make migrate-upgrade
 ```
 
-For an already-created **empty** database, open `make env` and run `./backend/mvnw -f backend/pom.xml compile exec:java -Dexec.mainClass=am.polylink.database.SchemaCommand -Dexec.args=fresh`. An existing database must pass the baseline guard. Upgrade applies and validates migrations through V23 by default. If historical forum topics or replies exist, run `make migrate-upgrade MIGRATION_TARGET=12` and complete the [reviewed category/timezone backfill](docs/forum_implementation.md#existing-database-upgrade). For historical announcements or comments, stop at `MIGRATION_TARGET=18` for the [reviewed timestamp backfill](docs/posts_implementation.md#existing-database-upgrade-and-historical-review). Application startup never migrates a database. See [schema details](docs/messenger/schema-and-migrations.md).
+For an already-created **empty** database, open `make env` and run `./backend/mvnw -f backend/pom.xml compile exec:java -Dexec.mainClass=am.polylink.database.SchemaCommand -Dexec.args=fresh`. An existing database must pass the baseline guard. Upgrade applies and validates all available migrations by default. If historical forum topics or replies exist, run `make migrate-upgrade MIGRATION_TARGET=12` and complete the [reviewed category/timezone backfill](docs/forum_implementation.md#existing-database-upgrade). For historical announcements or comments, stop at `MIGRATION_TARGET=18` for the [reviewed timestamp backfill](docs/posts_implementation.md#existing-database-upgrade-and-historical-review). Application startup never migrates a database. See [schema details](docs/messenger/schema-and-migrations.md).
 
 ### 4. Check registry eligibility
 

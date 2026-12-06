@@ -1477,8 +1477,8 @@ paths:
       operationId: history
       description: before and after are mutually exclusive exclusive sequence bounds.
         Default latest page. Return chronological items. nextAfter advances only through
-        emitted committed messages. Tombstones preserve sequence positions. Hide/join
-        cutoffs filter history; a key does not grant history access.
+        emitted committed messages. Messages removed by their sender are omitted.
+        Hide/join cutoffs filter history; a key does not grant history access.
       security:
       - bearer: []
       responses:
@@ -1578,6 +1578,99 @@ paths:
               $ref: '#/components/schemas/SendMessage'
       parameters: &id002
       - *id001
+  /chat/rooms/{roomId}/messages/changes:
+    parameters:
+    - *id001
+    get:
+      operationId: messageChanges
+      description: Latest visible version of each edited or removed message after an exclusive revision cursor. Start with the messageRevision from the initial history page.
+      security:
+      - bearer: []
+      parameters:
+      - name: after
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Version'
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      responses:
+        '200':
+          description: Changes in ascending revision order. Use nextRevision for the next request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageChanges'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /chat/rooms/{roomId}/messages/{messageId}:
+    parameters:
+    - *id001
+    - name: messageId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    patch:
+      operationId: editMessage
+      description: Replace the authenticated sender's encrypted message body under its original key and binding with a fresh nonce. The message ID, sequence, creation time and attachment stay bound to the original message.
+      security:
+      - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedRevision, packet]
+              properties:
+                expectedRevision:
+                  $ref: '#/components/schemas/Version'
+                packet:
+                  $ref: '#/components/schemas/CipherPacket'
+      responses:
+        '200':
+          description: The revised message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteMessage
+      description: Remove the authenticated sender's message from all participants' history. A matching retry returns the existing removal record.
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: The removal record has no message ciphertext.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
   /chat/rooms/{roomId}/keys:
     get:
       operationId: roomKeys
@@ -2891,6 +2984,12 @@ components:
           $ref: '#/components/schemas/Time'
         deleted:
           type: boolean
+        removed:
+          description: True for sender-requested removal. Clients omit this message from the conversation.
+          type: boolean
+        revision:
+          description: Zero for an unchanged message, otherwise its last edit or removal revision.
+          $ref: '#/components/schemas/Version'
         packet:
           anyOf:
           - $ref: '#/components/schemas/CipherPacket'
@@ -2909,6 +3008,8 @@ components:
       - membershipVersion
       - createdAt
       - deleted
+      - removed
+      - revision
       - packet
       - attachmentId
     HistoryPage:
@@ -2926,13 +3027,30 @@ components:
           - type: 'null'
         nextAfter:
           $ref: '#/components/schemas/Version'
+        messageRevision:
+          $ref: '#/components/schemas/Version'
         hasMore:
           type: boolean
       required:
       - items
       - nextBefore
       - nextAfter
+      - messageRevision
       - hasMore
+    MessageChanges:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore, nextRevision]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Message'
+        hasMore:
+          type: boolean
+        nextRevision:
+          $ref: '#/components/schemas/Version'
     Room:
       type: object
       additionalProperties: false
@@ -2973,6 +3091,8 @@ components:
           $ref: '#/components/schemas/Version'
         lastSequence:
           $ref: '#/components/schemas/Version'
+        messageRevision:
+          $ref: '#/components/schemas/Version'
         keySnapshot:
           $ref: '#/components/schemas/RoomSnapshot'
         lastMessage:
@@ -2995,6 +3115,7 @@ components:
       - historyCutoff
       - lastReadSequence
       - lastSequence
+      - messageRevision
       - keySnapshot
       - lastMessage
     RoomPage:
